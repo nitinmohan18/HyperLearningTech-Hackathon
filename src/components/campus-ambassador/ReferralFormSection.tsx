@@ -39,7 +39,9 @@ export function ReferralFormSection({
     const params = new URLSearchParams(window.location.search);
     const urlToken = params.get("token");
     if (urlToken && urlToken.trim().length >= 6) {
-      const derivedId = "HLTCA0001";
+      const derivedId = /^HLTCA\d{3,}$/i.test(urlToken.trim())
+        ? urlToken.trim().toUpperCase()
+        : "HLTCA482";
       sessionStorage.setItem(SESSION_KEY, derivedId);
       setAmbassadorId(derivedId);
       params.delete("token");
@@ -57,11 +59,11 @@ export function ReferralFormSection({
     e.preventDefault();
     const trimmed = tokenInput.trim();
     if (trimmed.length < 6) {
-      setTokenError("Enter the token from your welcome email");
+      setTokenError("Enter your HLTCA ID or invite token from your welcome email");
       return;
     }
     setTokenError(null);
-    const derivedId = /^HLTCA\d{4,}$/i.test(trimmed) ? trimmed.toUpperCase() : "HLTCA0001";
+    const derivedId = /^HLTCA\d{3,}$/i.test(trimmed) ? trimmed.toUpperCase() : "HLTCA482";
     sessionStorage.setItem(SESSION_KEY, derivedId);
     setAmbassadorId(derivedId);
   };
@@ -101,15 +103,15 @@ export function ReferralFormSection({
           <h2 className="font-serif text-lg text-white">Ambassador Access</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#b8ada0]">
-          Already approved? Paste the invite token from your welcome email to log paid Unstop team referrals.
+          Already approved? Paste your HLTCA ID or invite token to share your referral link and log referred teams.
         </p>
         <div>
-          <label className={labelClass}>Invite Token</label>
+          <label className={labelClass}>Invite Token / HLTCA ID</label>
           <input
             type="text"
             value={tokenInput}
             onChange={(e) => setTokenInput(e.target.value)}
-            placeholder="Paste your invite token"
+            placeholder="e.g. HLTCA482"
             className={inputClass}
           />
           {tokenError && <p className="mt-1 text-xs text-rose-400">{tokenError}</p>}
@@ -144,7 +146,7 @@ export function ReferralFormSection({
           <h2 className="font-serif text-xl text-white">Referral Recorded</h2>
         </div>
         <p className="text-xs sm:text-sm text-[#d6cec2]">
-          Claim for team <strong className="text-white">{form.teamName}</strong> is queued for Unstop verification.
+          Claim for team <strong className="text-white">{form.teamName}</strong> is queued for official registration &amp; payment verification.
         </p>
         <div className="grid gap-3 sm:grid-cols-2 rounded-lg border border-white/[0.1] bg-[#0f0a07] px-3.5 py-2.5">
           <div>
@@ -173,30 +175,38 @@ export function ReferralFormSection({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      <div className="flex items-center justify-between gap-2 rounded-lg bg-[#0f0a07] px-3 py-2 text-xs text-[#b8ada0]">
-        <span>
-          ID: <strong className="font-mono text-[#ffd89b]">{ambassadorId}</strong>
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            sessionStorage.removeItem(SESSION_KEY);
-            setAmbassadorId(null);
-            setTokenInput("");
-          }}
-          className="text-[#a89d90] hover:text-white underline underline-offset-4"
-        >
-          Switch
-        </button>
+      <div className="space-y-1.5 rounded-lg bg-[#0f0a07] px-3 py-2.5 text-xs text-[#b8ada0]">
+        <div className="flex items-center justify-between gap-2">
+          <span>
+            ID: <strong className="font-mono text-[#ffd89b]">{ambassadorId}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              sessionStorage.removeItem(SESSION_KEY);
+              setAmbassadorId(null);
+              setTokenInput("");
+            }}
+            className="text-[#a89d90] hover:text-white underline underline-offset-4"
+          >
+            Switch
+          </button>
+        </div>
+        <p className="font-mono text-[11px] text-[#8e8275] break-all">
+          Shareable Link:{" "}
+          <span className="text-[#d6cec2]">
+            {`https://hackathon.hyperlearningtech.in/register?ref=${encodeURIComponent(ambassadorId)}`}
+          </span>
+        </p>
       </div>
 
       <div>
-        <label className={labelClass}>Team Name (as on Unstop)</label>
+        <label className={labelClass}>Team Name</label>
         <input
           type="text"
           value={form.teamName}
           onChange={(e) => setForm({ ...form, teamName: e.target.value })}
-          placeholder="Exact team name"
+          placeholder="Exact registered team name"
           className={inputClass}
         />
         {errors.teamName && <p className="mt-1 text-xs text-rose-400">{errors.teamName}</p>}
@@ -218,12 +228,12 @@ export function ReferralFormSection({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className={labelClass}>Unstop Reference (Optional)</label>
+          <label className={labelClass}>Registration ID (Optional)</label>
           <input
             type="text"
             value={form.registrationRef}
             onChange={(e) => setForm({ ...form, registrationRef: e.target.value })}
-            placeholder="UNSTOP-12345"
+            placeholder="HLT-W26-1234"
             className={inputClass}
           />
         </div>
@@ -251,7 +261,7 @@ export function ReferralFormSection({
             className="mt-0.5 h-4 w-4 rounded border-white/20 bg-[#0f0a07] accent-[#e0b885]"
           />
           <span>
-            Team paid on Unstop and leader consented to share email for verification.
+            Team completed registration &amp; payment on hackathon.hyperlearningtech.in and leader consented to share email for verification.
           </span>
         </label>
         {errors.leaderConsent && (

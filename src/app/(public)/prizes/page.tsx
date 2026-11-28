@@ -1,6 +1,6 @@
+import Link from "next/link";
 import { ArrowRight, Trophy, Medal, Award, ShieldCheck, FileCheck, Gift } from "lucide-react";
 import { overallPrizes, specialPrizes } from "@/data/prizes";
-import { event } from "@/data/event";
 
 export default function PrizesPage() {
   const policies = [
@@ -160,14 +160,12 @@ export default function PrizesPage() {
               Registrations close on 25 December. Register your entry in Squad format (1–4 members, ₹200 flat).
             </p>
           </div>
-          <a
-            href={event.registrationUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/register"
             className="btn-primary mt-4 shrink-0 sm:mt-0"
           >
             Register Now <ArrowRight size={16} />
-          </a>
+          </Link>
         </div>
       </div>
     </div>

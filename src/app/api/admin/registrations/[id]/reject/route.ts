@@ -28,12 +28,26 @@ export async function POST(
       return NextResponse.json({ error: "Registration not found" }, { status: 404 });
     }
 
-    const updated = await prisma.registration.update({
-      where: { id: registration.id },
-      data: {
-        status: "CANCELLED",
-      },
-    });
+    const [updated] = await prisma.$transaction([
+      prisma.registration.update({
+        where: { id: registration.id },
+        data: {
+          status: "CANCELLED",
+        },
+      }),
+      prisma.payment.updateMany({
+        where: { registrationId: registration.id },
+        data: {
+          activeTransactionReference: null,
+        },
+      }),
+      prisma.ambassadorCommission.updateMany({
+        where: { registrationId: registration.id },
+        data: {
+          status: "CANCELLED",
+        },
+      }),
+    ]);
 
     return NextResponse.json({
       success: true,

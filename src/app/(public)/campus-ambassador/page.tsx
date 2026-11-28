@@ -7,7 +7,7 @@ import { AmbassadorFaqList } from "@/components/campus-ambassador/AmbassadorFaqL
 export const metadata: Metadata = {
   title: "Campus Ambassador Program",
   description:
-    "Bring Winter Hackathon '26 to your campus. Refer student teams on Unstop and earn cash prizes and official recognition.",
+    "Bring Winter Hackathon '26 to your campus. Refer student teams via your official registration link and earn cash prizes and official recognition.",
 };
 
 export default function CampusAmbassadorPage() {

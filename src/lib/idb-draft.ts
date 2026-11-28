@@ -43,11 +43,13 @@ export interface ClientRegistrationDraft {
     member4Phone: string;
     member4College: string;
     member4Github: string;
-    projectTitle: string;
-    techStack: string;
-    problemStatement: string;
-    existingCode: string;
-    aiUsage: string;
+    projectTitle?: string;
+    techStack?: string;
+    problemStatement?: string;
+    existingCode?: string;
+    aiUsage?: string;
+    referralCode?: string;
+    couponCode?: string;
     transactionReference: string;
   };
   proposalFile?: DraftProposalFile | null;

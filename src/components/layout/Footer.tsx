@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Logo from "./Logo";
 import { Mail, Phone } from "lucide-react";
-import { event } from "@/data/event";
 
 export default function Footer() {
   return (
@@ -102,14 +101,12 @@ export default function Footer() {
               </p>
               <ul className="mt-2.5 sm:mt-3.5 space-y-2 text-[11px] sm:text-xs">
                 <li>
-                  <a
-                    href={event.registrationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    href="/register"
                     className="text-[#d6cec2] transition-colors hover:text-white"
                   >
                     Register (Squad)
-                  </a>
+                  </Link>
                 </li>
                 <li>
                   <Link href="/rules" className="text-[#d6cec2] transition-colors hover:text-white">

@@ -7,9 +7,14 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
+const globalForB2 = globalThis as unknown as {
+  b2Client?: S3Client;
+  b2ClientKey?: string;
+};
+
 /**
- * Creates and returns an S3Client configured for Backblaze B2.
- * Backblaze B2 provides standard S3 API compatibility with SigV4 authentication.
+ * Creates and returns a lazily initialized S3Client singleton configured for Backblaze B2.
+ * Reusing the client across warm serverless invocations preserves HTTP keep-alive connections.
  */
 export function getB2Client(): S3Client {
   const keyId =
@@ -44,15 +49,21 @@ export function getB2Client(): S3Client {
     );
   }
 
-  return new S3Client({
-    region,
-    endpoint,
-    credentials: {
-      accessKeyId: keyId,
-      secretAccessKey: applicationKey,
-    },
-    // Backblaze B2 S3 compatibility: Do not pass custom ACLs unless explicitly supported
-  });
+  const cacheKey = `${region}|${endpoint}|${keyId}`;
+  if (!globalForB2.b2Client || globalForB2.b2ClientKey !== cacheKey) {
+    globalForB2.b2Client = new S3Client({
+      region,
+      endpoint,
+      credentials: {
+        accessKeyId: keyId,
+        secretAccessKey: applicationKey,
+      },
+      // Backblaze B2 S3 compatibility: Do not pass custom ACLs unless explicitly supported
+    });
+    globalForB2.b2ClientKey = cacheKey;
+  }
+
+  return globalForB2.b2Client;
 }
 
 export function getB2BucketName(): string {

@@ -15,6 +15,10 @@ export async function GET(req: NextRequest) {
     const rawSearch = searchParams.get("search")?.trim() || "";
     const rawStatus = searchParams.get("status")?.trim().toUpperCase() || "ALL";
     const rawType = searchParams.get("type")?.trim().toUpperCase() || "ALL";
+    const rawPage = Number.parseInt(searchParams.get("page") || "1", 10);
+    const rawLimit = Number.parseInt(searchParams.get("limit") || "50", 10);
+    const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+    const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 50;
 
     // Whitelist validate status and type to prevent query enum errors
     const validStatuses = ["ALL", "DRAFT", "SUBMITTED", "PAYMENT_REJECTED", "CONFIRMED", "CANCELLED"];
@@ -54,11 +58,29 @@ export async function GET(req: NextRequest) {
       ];
     }
 
-    const [total, registrations] = await Promise.all([
+    const [total, registrations, groupedStats, paymentPendingCount] = await Promise.all([
       prisma.registration.count({ where }),
       prisma.registration.findMany({
         where,
-        include: {
+        select: {
+          id: true,
+          registrationNumber: true,
+          type: true,
+          teamName: true,
+          status: true,
+          originalFeePaise: true,
+          discountPaise: true,
+          feePaise: true,
+          couponCode: true,
+          referralCode: true,
+          projectTitle: true,
+          techStack: true,
+          problemStatement: true,
+          existingCodeDisclosure: true,
+          aiUsageDisclosure: true,
+          createdAt: true,
+          submittedAt: true,
+          confirmedAt: true,
           participants: {
             orderBy: { sortOrder: "asc" },
           },
@@ -67,30 +89,45 @@ export async function GET(req: NextRequest) {
           emailOutbox: {
             select: {
               id: true,
+              recipient: true,
               emailType: true,
               status: true,
               retryCount: true,
+              lastError: true,
               sentAt: true,
             },
           },
         },
         orderBy: { submittedAt: "desc" },
-        take: 100,
+        skip: (page - 1) * limit,
+        take: limit,
       }),
+      prisma.registration.groupBy({
+        by: ["status", "type"],
+        where: { status: { not: "DRAFT" } },
+        _count: { _all: true },
+      }),
+      prisma.payment.count({ where: { status: "PENDING" } }),
     ]);
 
-    // Statistics telemetry for overview
-    const [totalSubmitted, totalConfirmed, totalSolo, totalSquad, paymentPendingCount] =
-      await Promise.all([
-        prisma.registration.count({ where: { status: "SUBMITTED" } }),
-        prisma.registration.count({ where: { status: "CONFIRMED" } }),
-        prisma.registration.count({ where: { type: "SOLO", status: { not: "DRAFT" } } }),
-        prisma.registration.count({ where: { type: "SQUAD", status: { not: "DRAFT" } } }),
-        prisma.payment.count({ where: { status: "PENDING" } }),
-      ]);
+    let totalSubmitted = 0;
+    let totalConfirmed = 0;
+    let totalSolo = 0;
+    let totalSquad = 0;
+
+    for (const row of groupedStats) {
+      const count = row._count._all;
+      if (row.status === "SUBMITTED") totalSubmitted += count;
+      if (row.status === "CONFIRMED") totalConfirmed += count;
+      if (row.type === "SOLO") totalSolo += count;
+      if (row.type === "SQUAD") totalSquad += count;
+    }
 
     return NextResponse.json({
       total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
       stats: {
         totalSubmitted,
         totalConfirmed,

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { event } from "@/data/event";
 import {
   ArrowRight,
   Calendar,
@@ -163,14 +162,9 @@ export default function SchedulePage() {
               <Link href="/rules" className="btn-secondary">
                 View Rules
               </Link>
-              <a
-                href={event.registrationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary"
-              >
+              <Link href="/register" className="btn-primary">
                 Register for Hackathon <ArrowRight size={16} />
-              </a>
+              </Link>
             </div>
           </div>
         </div>

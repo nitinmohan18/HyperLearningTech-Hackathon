@@ -67,8 +67,38 @@ export async function validateProposalBuffer(buffer: Buffer): Promise<FileValida
   if (isZip) {
     try {
       const zip = await JSZip.loadAsync(buffer);
+      const entries = Object.values(zip.files);
 
-      // Verify it's genuinely a PPTX archive
+      // Decompression / zip-bomb safeguards: bound archive entry count and declared uncompressed sizes
+      if (entries.length > 2000) {
+        return {
+          valid: false,
+          error: "Presentation archive contains too many entries and was rejected for safety.",
+        };
+      }
+
+      let declaredUncompressedTotal = 0;
+      for (const entry of entries) {
+        const size = (entry as unknown as { _data?: { uncompressedSize?: number } })._data
+          ?.uncompressedSize;
+        if (typeof size === "number" && Number.isFinite(size) && size >= 0) {
+          if (size > 25 * 1024 * 1024) {
+            return {
+              valid: false,
+              error: "Presentation archive contains an oversized uncompressed entry.",
+            };
+          }
+          declaredUncompressedTotal += size;
+          if (declaredUncompressedTotal > 50 * 1024 * 1024) {
+            return {
+              valid: false,
+              error: "Presentation archive exceeds maximum safe uncompressed size (50 MB).",
+            };
+          }
+        }
+      }
+
+      // Verify it's genuinely an OOXML PPTX archive
       const pptFolder = zip.folder("ppt");
       const slidesFolder = zip.folder("ppt/slides");
 

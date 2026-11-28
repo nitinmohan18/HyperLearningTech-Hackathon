@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { event } from "@/data/event";
 
 const OPEN_EVENT = "open-register-modal";
@@ -73,10 +73,8 @@ export function RegisterChoiceModal() {
 
         {/* Clean Divided Options (Zero Glow, Zero Nested Boxes) */}
         <div className="divide-y divide-white/[0.08]">
-          <a
-            href={event.registrationUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/register"
             onClick={() => setOpen(false)}
             className="group flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-white/[0.04]"
           >
@@ -90,14 +88,14 @@ export function RegisterChoiceModal() {
                 </span>
               </div>
               <p className="mt-1 text-xs text-[#b8ada0]">
-                Compete solo or in a 1–4 member squad directly on Unstop.
+                Compete solo or in a 1–4 member squad. Register team, brief &amp; UPI entry.
               </p>
             </div>
-            <ArrowUpRight
+            <ArrowRight
               size={17}
               className="shrink-0 text-[#a89d90] transition-colors group-hover:text-white"
             />
-          </a>
+          </Link>
 
           <Link
             href="/campus-ambassador"

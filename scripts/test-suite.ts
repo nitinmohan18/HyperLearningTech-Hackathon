@@ -5,8 +5,23 @@ import {
   normalizeEmail,
   normalizePhone,
   normalizeGithub,
+  extractIndianMobileDigits,
+  PhoneSchema,
+  FullNameSchema,
+  TeamNameSchema,
+  GithubUsernameSchema,
+  TransactionReferenceSchema,
   RegistrationSubmitSchema,
+  CouponCodeSchema,
+  ReferralCodeSchema,
 } from "../src/lib/validations";
+import {
+  validateCouponForRegistration,
+  validateAmbassadorReferralCode,
+  resolveRegistrationPricing,
+  resolvePaymentQrAsset,
+  formatPaise,
+} from "../src/lib/coupons";
 import { validateProposalBuffer } from "../src/lib/file-validator";
 import { PDFDocument } from "pdf-lib";
 import JSZip from "jszip";
@@ -45,6 +60,20 @@ async function main() {
   assert(normalizePhone("9876543210") === "+919876543210", "Indian 10-digit phone normalized to +91");
   assert(normalizePhone("+91 98765 43210") === "+919876543210", "Indian formatted phone with spaces normalized to +919876543210");
   assert(normalizePhone("+1 (555) 234-5678") === "+15552345678", "US international phone format normalized");
+  assert(extractIndianMobileDigits("+91 98765 43210") === "9876543210", "Pasted +91 mobile strips prefix to 10 digits");
+  assert(extractIndianMobileDigits("919876543210") === "9876543210", "Pasted 12-digit 91 mobile strips prefix to 10 digits");
+  assert(extractIndianMobileDigits("09876543210") === "9876543210", "Pasted 11-digit 0-prefixed mobile strips 0 to 10 digits");
+  assert(extractIndianMobileDigits("9123456789") === "9123456789", "10-digit mobile starting with 91 is preserved intact");
+  assert(PhoneSchema.safeParse("9876543210").success, "PhoneSchema accepts valid 10-digit Indian mobile");
+  assert(!PhoneSchema.safeParse("5876543210").success, "PhoneSchema rejects mobile starting with 5");
+  assert(!PhoneSchema.safeParse("987654321").success, "PhoneSchema rejects 9-digit mobile");
+  assert(FullNameSchema.safeParse("Dr. A. P. O'Connor-Singh").success, "FullNameSchema accepts legitimate names with punctuation");
+  assert(!FullNameSchema.safeParse("   ").success && !FullNameSchema.safeParse("12345").success, "FullNameSchema rejects whitespace-only and numeric-only names");
+  assert(TeamNameSchema.safeParse("AI & C++ Builders").success, "TeamNameSchema accepts special characters with letters");
+  assert(!TeamNameSchema.safeParse("...").success, "TeamNameSchema rejects punctuation-only team names");
+  assert(GithubUsernameSchema.safeParse("@aarav-dev").success, "GithubUsernameSchema strips leading @ and accepts valid handle");
+  assert(TransactionReferenceSchema.safeParse("432109876543").success, "TransactionReferenceSchema accepts 12-digit UPI UTR");
+  assert(!TransactionReferenceSchema.safeParse("invalid ref").success, "TransactionReferenceSchema rejects spaces in UTR");
 
   // SECTION 2: Zod Schema Constraint Tests
   console.log("\n--- 2. Zod Schema Constraint Tests ---");
@@ -56,6 +85,8 @@ async function main() {
     problemStatement: "Automated vulnerability scanner for smart contracts",
     existingCodeDisclosure: "None",
     aiUsageDisclosure: "GitHub Copilot for boilerplate",
+    transactionReference: "432109876543",
+    consentAccepted: true,
     participants: [
       {
         fullName: "Aarav Sharma",
@@ -77,6 +108,8 @@ async function main() {
     problemStatement: "Automated vulnerability scanner",
     existingCodeDisclosure: "None",
     aiUsageDisclosure: "None",
+    transactionReference: "432109876543",
+    consentAccepted: true,
     participants: [
       {
         fullName: "Aarav Sharma",
@@ -99,6 +132,8 @@ async function main() {
     problemStatement: "Automated vulnerability scanner",
     existingCodeDisclosure: "None",
     aiUsageDisclosure: "None",
+    transactionReference: "432109876543",
+    consentAccepted: true,
     participants: [
       {
         fullName: "Aarav Sharma",
@@ -115,11 +150,14 @@ async function main() {
 
   const invalidSoloSquadSize = RegistrationSubmitSchema.safeParse({
     type: "SOLO",
+    teamName: "Two Members",
     projectTitle: "AI Code Inspector",
     techStack: "Next.js, Python",
     problemStatement: "Automated vulnerability scanner",
     existingCodeDisclosure: "None",
     aiUsageDisclosure: "None",
+    transactionReference: "432109876543",
+    consentAccepted: true,
     participants: [
       {
         fullName: "Aarav Sharma",
@@ -151,6 +189,8 @@ async function main() {
     problemStatement: "Fault-tolerant replication engine for edge computing nodes",
     existingCodeDisclosure: "None",
     aiUsageDisclosure: "None",
+    transactionReference: "432109876543",
+    consentAccepted: true,
     participants: [
       {
         fullName: "Lead Builder",
@@ -174,7 +214,7 @@ async function main() {
   });
   assert(validSquad2.success, "Squad registration with 2 participants succeeds");
 
-  const invalidSquad1 = RegistrationSubmitSchema.safeParse({
+  const validSquad1 = RegistrationSubmitSchema.safeParse({
     type: "SQUAD",
     teamName: "Solo Squad",
     projectTitle: "Title",
@@ -182,6 +222,8 @@ async function main() {
     problemStatement: "Long enough problem statement for valid test",
     existingCodeDisclosure: "None",
     aiUsageDisclosure: "None",
+    transactionReference: "432109876543",
+    consentAccepted: true,
     participants: [
       {
         fullName: "Only Leader",
@@ -194,7 +236,48 @@ async function main() {
       },
     ],
   });
-  assert(!invalidSquad1.success, "Squad registration with 1 participant is rejected");
+  assert(validSquad1.success, "Unified Squad registration with 1 participant succeeds");
+
+  const validSquadNoProposal = RegistrationSubmitSchema.safeParse({
+    type: "SQUAD",
+    teamName: "No Proposal Squad",
+    transactionReference: "432109876543",
+    consentAccepted: true,
+    participants: [
+      {
+        fullName: "Only Leader",
+        email: "noproposal.lead@example.com",
+        phone: "+919876543210",
+        college: "College",
+        githubUsername: "noproposal-lead",
+        role: "LEADER",
+        sortOrder: 0,
+      },
+    ],
+  });
+  assert(validSquadNoProposal.success, "Squad registration without proposal or project fields succeeds");
+
+  const invalidSquad5 = RegistrationSubmitSchema.safeParse({
+    type: "SQUAD",
+    teamName: "Oversized Squad",
+    projectTitle: "Title",
+    techStack: "Stack",
+    problemStatement: "Long enough problem statement for valid test",
+    existingCodeDisclosure: "None",
+    aiUsageDisclosure: "None",
+    transactionReference: "432109876543",
+    consentAccepted: true,
+    participants: [1, 2, 3, 4, 5].map((n, idx) => ({
+      fullName: `Member ${n}`,
+      email: `member${n}@example.com`,
+      phone: `+91987654321${n}`,
+      college: "College",
+      githubUsername: `member-${n}-dev`,
+      role: idx === 0 ? "LEADER" : "MEMBER",
+      sortOrder: idx,
+    })),
+  });
+  assert(!invalidSquad5.success, "Squad registration with 5 participants is rejected");
 
   const invalidSquadDuplicateMember = RegistrationSubmitSchema.safeParse({
     type: "SQUAD",
@@ -204,6 +287,8 @@ async function main() {
     problemStatement: "Long enough problem statement for valid test",
     existingCodeDisclosure: "None",
     aiUsageDisclosure: "None",
+    transactionReference: "432109876543",
+    consentAccepted: true,
     participants: [
       {
         fullName: "Builder One",
@@ -311,6 +396,8 @@ async function main() {
   const githubB = `gh-${Date.now().toString(36)}-b`;
 
   let testReg1Id = "";
+  let testRegNoProposalId = "";
+  let testRegWithProposalId = "";
 
   try {
     // 1. Direct Atomic Registration Submission (Draft-Free Architecture)
@@ -473,10 +560,119 @@ async function main() {
       },
     });
     assert(confirmedReg.status === "CONFIRMED", "Registration spot officially confirmed");
+
+    // 4. Test Registration WITHOUT Proposal (null optional project fields)
+    const emailNoProp = `test.${Date.now()}.noprop@example.com`;
+    const phoneNoProp = `+9198766${Math.floor(10000 + Math.random() * 90000)}`;
+    const githubNoProp = `gh-${Date.now().toString(36)}-np`;
+
+    const regNoProp = await prisma.$transaction(async (tx: any) => {
+      const reg = await tx.registration.create({
+        data: {
+          registrationNumber: `HLT-TEST-NP-${Math.floor(1000 + Math.random() * 9000)}`,
+          type: "SQUAD",
+          teamName: "Skip Proposal Team",
+          feePaise: 20000,
+          projectTitle: null,
+          techStack: null,
+          problemStatement: null,
+          existingCodeDisclosure: null,
+          aiUsageDisclosure: null,
+          status: "SUBMITTED",
+          submittedAt: new Date(),
+          idempotencyKey: `idem_noprop_${Date.now()}`,
+        },
+      });
+      await tx.participant.create({
+        data: {
+          registrationId: reg.id,
+          role: "LEADER",
+          fullName: "No Proposal Lead",
+          email: emailNoProp,
+          normalizedEmail: normalizeEmail(emailNoProp),
+          phone: phoneNoProp,
+          normalizedPhone: normalizePhone(phoneNoProp),
+          college: "Test Institute",
+          githubUsername: githubNoProp,
+          normalizedGithubUsername: normalizeGithub(githubNoProp),
+          sortOrder: 0,
+        },
+      });
+      await tx.payment.create({
+        data: {
+          registrationId: reg.id,
+          expectedPaise: 20000,
+          transactionReference: `43210987${Math.floor(1000 + Math.random() * 9000)}`,
+          status: "PENDING",
+        },
+      });
+      return reg;
+    }, { maxWait: 15000, timeout: 30000 });
+    testRegNoProposalId = regNoProp.id;
+    assert(regNoProp.projectTitle === null && regNoProp.status === "SUBMITTED", "Registration succeeds in PostgreSQL without proposal or placeholder text");
+
+    // 5. Test Registration WITH Proposal File (null text fields + ProposalFile)
+    const emailWithProp = `test.${Date.now()}.withprop@example.com`;
+    const phoneWithProp = `+9198767${Math.floor(10000 + Math.random() * 90000)}`;
+    const githubWithProp = `gh-${Date.now().toString(36)}-wp`;
+
+    const regWithProp = await prisma.$transaction(async (tx: any) => {
+      const reg = await tx.registration.create({
+        data: {
+          registrationNumber: `HLT-TEST-WP-${Math.floor(1000 + Math.random() * 9000)}`,
+          type: "SQUAD",
+          teamName: "Deck Attached Team",
+          feePaise: 20000,
+          projectTitle: null,
+          techStack: null,
+          problemStatement: null,
+          existingCodeDisclosure: null,
+          aiUsageDisclosure: null,
+          status: "SUBMITTED",
+          submittedAt: new Date(),
+          idempotencyKey: `idem_withprop_${Date.now()}`,
+        },
+      });
+      await tx.participant.create({
+        data: {
+          registrationId: reg.id,
+          role: "LEADER",
+          fullName: "Deck Proposal Lead",
+          email: emailWithProp,
+          normalizedEmail: normalizeEmail(emailWithProp),
+          phone: phoneWithProp,
+          normalizedPhone: normalizePhone(phoneWithProp),
+          college: "Test Institute",
+          githubUsername: githubWithProp,
+          normalizedGithubUsername: normalizeGithub(githubWithProp),
+          sortOrder: 0,
+        },
+      });
+      await tx.proposalFile.create({
+        data: {
+          registrationId: reg.id,
+          storageKey: `proposals/uploads/${Date.now().toString(16).padEnd(40, "a")}.pdf`,
+          originalName: "team-proposal.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: pdf3Bytes.length,
+          pageCount: 3,
+        },
+      });
+      return reg;
+    }, { maxWait: 15000, timeout: 30000 });
+    testRegWithProposalId = regWithProp.id;
+    const savedFile = await prisma.proposalFile.findUnique({ where: { registrationId: regWithProp.id } });
+    assert(savedFile?.originalName === "team-proposal.pdf" && savedFile?.pageCount === 3, "Registration succeeds in PostgreSQL with ProposalFile and null text fields");
   } finally {
     // Clean up test records
     if (testReg1Id) {
       await prisma.registration.delete({ where: { id: testReg1Id } }).catch(() => {});
+    }
+    if (testRegNoProposalId) {
+      await prisma.registration.delete({ where: { id: testRegNoProposalId } }).catch(() => {});
+    }
+    if (testRegWithProposalId) {
+      await prisma.registration.delete({ where: { id: testRegWithProposalId } }).catch(() => {});
     }
   }
 
@@ -625,6 +821,731 @@ async function main() {
   clearMockDraft();
   const draftAfterSuccess = loadMockDraft();
   assert(draftAfterSuccess === null, "Local draft is completely cleared upon verified successful submission");
+
+  // SECTION 8: Referral Codes, Discount Coupons, Dynamic QR & Post-Verification Commissions
+  console.log("\n--- 8. Referral Codes, Coupons, Dynamic QR & Commissions ---");
+
+  const stamp = Date.now().toString(36).toUpperCase();
+  const activeReferralCode = `HLTCATST${stamp.slice(-4)}`;
+  const inactiveReferralCode = `HLTCAOFF${stamp.slice(-4)}`;
+  const activeCouponCode = `SAVE101${stamp.slice(-4)}`;
+  const expiredCouponCode = `EXP${stamp.slice(-5)}`;
+  const inactiveCouponCode = `OFF${stamp.slice(-5)}`;
+  const exhaustedCouponCode = `MAX${stamp.slice(-5)}`;
+  const missingQrCouponCode = `NOQR${stamp.slice(-4)}`;
+  const atomicCouponCode = `RACE${stamp.slice(-4)}`;
+
+  const createdCouponIds: string[] = [];
+  const createdAmbassadorIds: string[] = [];
+  const createdRegIds: string[] = [];
+
+  try {
+    const activeAmb = await prisma.ambassador.create({
+      data: {
+        fullName: "Test Ambassador Active",
+        email: `amb.active.${Date.now()}@example.com`,
+        referralCode: activeReferralCode,
+        isActive: true,
+        commissionPaise: 5000,
+      },
+    });
+    createdAmbassadorIds.push(activeAmb.id);
+
+    const inactiveAmb = await prisma.ambassador.create({
+      data: {
+        fullName: "Test Ambassador Inactive",
+        email: `amb.inactive.${Date.now()}@example.com`,
+        referralCode: inactiveReferralCode,
+        isActive: false,
+        commissionPaise: 5000,
+      },
+    });
+    createdAmbassadorIds.push(inactiveAmb.id);
+
+    const activeCoupon = await prisma.coupon.create({
+      data: {
+        code: activeCouponCode,
+        description: "Test flat ₹40 off coupon (₹160 final)",
+        discountType: "FIXED_PAISE",
+        discountValue: 4000,
+        maxUses: 10,
+        usedCount: 0,
+        isActive: true,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      },
+    });
+    createdCouponIds.push(activeCoupon.id);
+
+    const expiredCoupon = await prisma.coupon.create({
+      data: {
+        code: expiredCouponCode,
+        discountType: "FIXED_PAISE",
+        discountValue: 4000,
+        maxUses: 10,
+        usedCount: 0,
+        isActive: true,
+        expiresAt: new Date(Date.now() - 60_000),
+      },
+    });
+    createdCouponIds.push(expiredCoupon.id);
+
+    const inactiveCoupon = await prisma.coupon.create({
+      data: {
+        code: inactiveCouponCode,
+        discountType: "FIXED_PAISE",
+        discountValue: 4000,
+        maxUses: 10,
+        usedCount: 0,
+        isActive: false,
+      },
+    });
+    createdCouponIds.push(inactiveCoupon.id);
+
+    const exhaustedCoupon = await prisma.coupon.create({
+      data: {
+        code: exhaustedCouponCode,
+        discountType: "FIXED_PAISE",
+        discountValue: 4000,
+        maxUses: 2,
+        usedCount: 2,
+        isActive: true,
+      },
+    });
+    createdCouponIds.push(exhaustedCoupon.id);
+
+    const missingQrCoupon = await prisma.coupon.create({
+      data: {
+        code: missingQrCouponCode,
+        discountType: "FIXED_PAISE",
+        discountValue: 5000, // ₹150 payable -> no public/images/payment-qr-150.png
+        maxUses: 10,
+        usedCount: 0,
+        isActive: true,
+      },
+    });
+    createdCouponIds.push(missingQrCoupon.id);
+
+    const atomicCoupon = await prisma.coupon.create({
+      data: {
+        code: atomicCouponCode,
+        discountType: "FIXED_PAISE",
+        discountValue: 4000,
+        maxUses: 1,
+        usedCount: 0,
+        isActive: true,
+      },
+    });
+    createdCouponIds.push(atomicCoupon.id);
+
+    // 1. Referral code validation (10% discount -> ₹180 -> payment-qr-180.png)
+    const validRef = await validateAmbassadorReferralCode(activeReferralCode.toLowerCase());
+    assert(
+      validRef.valid &&
+        validRef.ambassador.id === activeAmb.id &&
+        validRef.ambassador.referralCode === activeReferralCode &&
+        validRef.discountPaise === 2000 &&
+        validRef.finalPayablePaise === 18000 &&
+        validRef.qrPath === "/images/payment-qr-180.png",
+      "Active referral code validates case-insensitively with 10% (₹20) off -> ₹180 & /images/payment-qr-180.png"
+    );
+
+    const inactiveRef = await validateAmbassadorReferralCode(inactiveReferralCode);
+    assert(!inactiveRef.valid && inactiveRef.status === 404, "Inactive referral code is rejected");
+
+    const fakeRef = await validateAmbassadorReferralCode("HLTCAFAKE999");
+    assert(!fakeRef.valid && fakeRef.status === 404, "Fake referral code is rejected");
+
+    // 2. Coupon validation + non-stacking priority + dynamic QR check
+    const couponOk = await validateCouponForRegistration(activeCouponCode.toLowerCase(), 20000);
+    assert(
+      couponOk.valid &&
+        couponOk.discountPaise === 4000 &&
+        couponOk.finalPayablePaise === 16000 &&
+        couponOk.qrPath === "/images/payment-qr-160.png",
+      "Valid coupon computes server-side discount (₹200 -> ₹160) and switches QR to /images/payment-qr-160.png"
+    );
+
+    const pricingNormal = await resolveRegistrationPricing({
+      originalFeePaise: 20000,
+    });
+    assert(
+      pricingNormal.ok &&
+        pricingNormal.discountSource === "NONE" &&
+        pricingNormal.discountPaise === 0 &&
+        pricingNormal.finalPayablePaise === 20000 &&
+        pricingNormal.qrPath === "/images/payment-qr-200.png",
+      "Normal pricing resolves ₹200 with /images/payment-qr-200.png"
+    );
+
+    const pricingReferralOnly = await resolveRegistrationPricing({
+      originalFeePaise: 20000,
+      rawReferralCode: activeReferralCode,
+    });
+    assert(
+      pricingReferralOnly.ok &&
+        pricingReferralOnly.discountSource === "REFERRAL" &&
+        pricingReferralOnly.discountPaise === 2000 &&
+        pricingReferralOnly.finalPayablePaise === 18000 &&
+        pricingReferralOnly.ambassador?.referralCode === activeReferralCode &&
+        pricingReferralOnly.qrPath === "/images/payment-qr-180.png",
+      "Referral-only pricing resolves 10% (₹20) discount -> ₹180 & /images/payment-qr-180.png"
+    );
+
+    const pricingNonStacking = await resolveRegistrationPricing({
+      originalFeePaise: 20000,
+      rawReferralCode: activeReferralCode,
+      rawCouponCode: activeCouponCode,
+    });
+    assert(
+      pricingNonStacking.ok &&
+        pricingNonStacking.discountSource === "COUPON" &&
+        pricingNonStacking.discountPaise === 4000 &&
+        pricingNonStacking.finalPayablePaise === 16000 &&
+        pricingNonStacking.ambassador?.referralCode === activeReferralCode &&
+        pricingNonStacking.coupon?.code === activeCouponCode &&
+        pricingNonStacking.qrPath === "/images/payment-qr-160.png",
+      "When both referral & coupon are valid, discounts do NOT stack: coupon ₹160 wins while ambassador attribution is preserved"
+    );
+
+    const defaultQr = resolvePaymentQrAsset(20000);
+    assert(
+      defaultQr.available && defaultQr.qrPath === "/images/payment-qr-200.png",
+      "Default / coupon-removed fee restores /images/payment-qr-200.png"
+    );
+
+    const couponExp = await validateCouponForRegistration(expiredCouponCode, 20000);
+    assert(!couponExp.valid && /expired/i.test(couponExp.error), "Expired coupon is rejected");
+
+    const couponOff = await validateCouponForRegistration(inactiveCouponCode, 20000);
+    assert(!couponOff.valid && /inactive/i.test(couponOff.error), "Inactive coupon is rejected");
+
+    const couponMax = await validateCouponForRegistration(exhaustedCouponCode, 20000);
+    assert(!couponMax.valid && /limit/i.test(couponMax.error), "Exhausted coupon (usedCount >= maxUses) is rejected");
+
+    const couponMissingQr = await validateCouponForRegistration(missingQrCouponCode, 20000);
+    assert(
+      !couponMissingQr.valid &&
+        couponMissingQr.status === 422 &&
+        couponMissingQr.missingQrAsset === "public/images/payment-qr-150.png",
+      "Coupon producing payable amount without QR image fails safely with 422 and reports missingQrAsset"
+    );
+
+    // 3. Atomic redemption under concurrency (maxUses = 1)
+    const redeemAttempt = async () =>
+      prisma.$transaction(async (tx: any) => {
+        const res = await tx.coupon.updateMany({
+          where: {
+            id: atomicCoupon.id,
+            isActive: true,
+            usedCount: { lt: 1 },
+          },
+          data: { usedCount: { increment: 1 } },
+        });
+        return res.count;
+      }, { maxWait: 15000, timeout: 30000 });
+
+    const [c1, c2] = await Promise.all([redeemAttempt(), redeemAttempt()]);
+    const reloadedAtomic = await prisma.coupon.findUnique({ where: { id: atomicCoupon.id } });
+    assert(
+      c1 + c2 === 1 && reloadedAtomic?.usedCount === 1,
+      "Atomic coupon updateMany prevents over-redemption beyond maxUses"
+    );
+
+    // 4. Registration + payment verification -> commission only created on verification
+    const discReg = await prisma.$transaction(async (tx: any) => {
+      await tx.coupon.updateMany({
+        where: { id: activeCoupon.id, isActive: true },
+        data: { usedCount: { increment: 1 } },
+      });
+      const reg = await tx.registration.create({
+        data: {
+          registrationNumber: `HLT-TST-DC-${Math.floor(1000 + Math.random() * 9000)}`,
+          type: "SQUAD",
+          teamName: "Coupon & Referral Team",
+          originalFeePaise: 20000,
+          discountPaise: 4000,
+          feePaise: 16000,
+          couponId: activeCoupon.id,
+          couponCode: activeCoupon.code,
+          ambassadorId: activeAmb.id,
+          referralCode: activeAmb.referralCode,
+          status: "SUBMITTED",
+          submittedAt: new Date(),
+          idempotencyKey: `idem_dc_${Date.now()}`,
+        },
+      });
+      await tx.participant.create({
+        data: {
+          registrationId: reg.id,
+          role: "LEADER",
+          fullName: "Coupon Referral Lead",
+          email: `cr.${Date.now()}@example.com`,
+          normalizedEmail: normalizeEmail(`cr.${Date.now()}@example.com`),
+          phone: "+919876812345",
+          normalizedPhone: normalizePhone("+919876812345"),
+          college: "Test College",
+          githubUsername: `cr-lead-${stamp.toLowerCase()}`,
+          normalizedGithubUsername: normalizeGithub(`cr-lead-${stamp.toLowerCase()}`),
+          sortOrder: 0,
+        },
+      });
+      const pay = await tx.payment.create({
+        data: {
+          registrationId: reg.id,
+          expectedPaise: 16000,
+          transactionReference: `164321${Math.floor(100000 + Math.random() * 900000)}`,
+          status: "PENDING",
+        },
+      });
+      return { reg, pay };
+    }, { maxWait: 15000, timeout: 30000 });
+    createdRegIds.push(discReg.reg.id);
+
+    const commissionBeforeVerify = await prisma.ambassadorCommission.findUnique({
+      where: { registrationId: discReg.reg.id },
+    });
+    assert(
+      commissionBeforeVerify === null && discReg.pay.expectedPaise === 16000,
+      "Commission is NOT created before payment verification; payment expects discounted ₹160"
+    );
+
+    // Simulate admin verification transaction creating commission idempotently
+    await prisma.$transaction(async (tx: any) => {
+      await tx.payment.update({
+        where: { id: discReg.pay.id },
+        data: { status: "VERIFIED", verifiedAt: new Date() },
+      });
+      await tx.registration.update({
+        where: { id: discReg.reg.id },
+        data: { status: "CONFIRMED", confirmedAt: new Date() },
+      });
+      await tx.ambassadorCommission.upsert({
+        where: { registrationId: discReg.reg.id },
+        create: {
+          ambassadorId: activeAmb.id,
+          registrationId: discReg.reg.id,
+          referralCode: activeAmb.referralCode,
+          amountPaise: activeAmb.commissionPaise,
+          status: "PENDING",
+        },
+        update: {
+          ambassadorId: activeAmb.id,
+          referralCode: activeAmb.referralCode,
+          amountPaise: activeAmb.commissionPaise,
+        },
+      });
+    }, { maxWait: 15000, timeout: 30000 });
+
+    const commissionAfterVerify = await prisma.ambassadorCommission.findUnique({
+      where: { registrationId: discReg.reg.id },
+    });
+    assert(
+      commissionAfterVerify?.amountPaise === 5000 && commissionAfterVerify?.status === "PENDING",
+      "AmbassadorCommission is recorded after payment verification using configured commission rate"
+    );
+
+    // Simulate rejection cancellation
+    await prisma.ambassadorCommission.updateMany({
+      where: { registrationId: discReg.reg.id },
+      data: { status: "CANCELLED" },
+    });
+    const commissionAfterReject = await prisma.ambassadorCommission.findUnique({
+      where: { registrationId: discReg.reg.id },
+    });
+    assert(
+      commissionAfterReject?.status === "CANCELLED",
+      "AmbassadorCommission is cancelled when payment/registration is rejected"
+    );
+
+    // Schema checks for referral & coupon codes
+    assert(
+      CouponCodeSchema.safeParse(activeCouponCode).success &&
+        ReferralCodeSchema.safeParse(activeReferralCode).success,
+      "Coupon & Referral Zod schemas validate formatted codes cleanly"
+    );
+
+    // 5. Database-level activeTransactionReference uniqueness & release on rejection
+    const sharedUtr = `UTRDBLOCK${stamp}`;
+    const utrReg1 = await prisma.registration.create({
+      data: {
+        registrationNumber: `HLT-TST-U1-${Math.floor(1000 + Math.random() * 9000)}`,
+        type: "SQUAD",
+        teamName: "UTR Lock Team 1",
+        originalFeePaise: 20000,
+        discountPaise: 0,
+        feePaise: 20000,
+        status: "SUBMITTED",
+        submittedAt: new Date(),
+        idempotencyKey: `idem_u1_${Date.now()}`,
+      },
+    });
+    createdRegIds.push(utrReg1.id);
+
+    const utrPay1 = await prisma.payment.create({
+      data: {
+        registrationId: utrReg1.id,
+        expectedPaise: 20000,
+        transactionReference: sharedUtr,
+        activeTransactionReference: sharedUtr.toUpperCase(),
+        status: "PENDING",
+      },
+    });
+
+    const utrReg2 = await prisma.registration.create({
+      data: {
+        registrationNumber: `HLT-TST-U2-${Math.floor(1000 + Math.random() * 9000)}`,
+        type: "SQUAD",
+        teamName: "UTR Lock Team 2",
+        originalFeePaise: 20000,
+        discountPaise: 0,
+        feePaise: 20000,
+        status: "SUBMITTED",
+        submittedAt: new Date(),
+        idempotencyKey: `idem_u2_${Date.now()}`,
+      },
+    });
+    createdRegIds.push(utrReg2.id);
+
+    let duplicateUtrBlocked = false;
+    try {
+      await prisma.payment.create({
+        data: {
+          registrationId: utrReg2.id,
+          expectedPaise: 20000,
+          transactionReference: sharedUtr,
+          activeTransactionReference: sharedUtr.toUpperCase(),
+          status: "PENDING",
+        },
+      });
+    } catch (err: any) {
+      if (err?.code === "P2002") {
+        duplicateUtrBlocked = true;
+      }
+    }
+    assert(
+      duplicateUtrBlocked,
+      "PostgreSQL activeTransactionReference unique index blocks duplicate active UTR insertion at DB level"
+    );
+
+    // Rejecting first payment releases activeTransactionReference while preserving audit transactionReference
+    await prisma.payment.update({
+      where: { id: utrPay1.id },
+      data: { status: "REJECTED", activeTransactionReference: null },
+    });
+
+    const utrPay2 = await prisma.payment.create({
+      data: {
+        registrationId: utrReg2.id,
+        expectedPaise: 20000,
+        transactionReference: sharedUtr,
+        activeTransactionReference: sharedUtr.toUpperCase(),
+        status: "PENDING",
+      },
+    });
+    assert(
+      utrPay2.activeTransactionReference === sharedUtr.toUpperCase(),
+      "Rejecting prior payment releases activeTransactionReference so corrected registration can reuse UTR"
+    );
+
+    // 6. Optional Member GitHub Handles (1–4 members) + 2-Email Outbox + Quota/Priority Control
+    console.log("\n--- 9. Optional Member GitHubs, 2-Email Outbox & Quota Control ---");
+    const {
+      getOrganizerEmails,
+      processEmailOutbox,
+    } = await import("../src/lib/email-outbox");
+
+    const organizers = getOrganizerEmails();
+    assert(
+      organizers.length === 1 &&
+        organizers[0] === "admin@hyperlearningtech.in" &&
+        !organizers.includes("hyperlearningtech@gmail.com"),
+      "Organiser notifications target single admin@hyperlearningtech.in (hyperlearningtech@gmail.com removed)"
+    );
+
+    const optStamp = `${Date.now().toString(36)}`;
+    const leaderEmail = `opt.lead.${optStamp}@example.com`;
+    const optSquad = await prisma.$transaction(async (tx: any) => {
+      const reg = await tx.registration.create({
+        data: {
+          registrationNumber: `HLT-TST-OPT-${Math.floor(1000 + Math.random() * 9000)}`,
+          type: "SQUAD",
+          teamName: `Opt GitHub Squad ${optStamp}`,
+          originalFeePaise: 20000,
+          discountPaise: 0,
+          feePaise: 20000,
+          status: "SUBMITTED",
+          submittedAt: new Date(),
+          idempotencyKey: `idem_opt_${optStamp}`,
+        },
+      });
+
+      await tx.participant.createMany({
+        data: [
+          {
+            registrationId: reg.id,
+            role: "LEADER",
+            fullName: "Opt Leader",
+            email: leaderEmail,
+            normalizedEmail: normalizeEmail(leaderEmail),
+            phone: `+9198111${Math.floor(10000 + Math.random() * 90000)}`,
+            normalizedPhone: normalizePhone(`+9198111${Math.floor(10000 + Math.random() * 90000)}`),
+            college: "NIT Trichy",
+            githubUsername: `opt-lead-${optStamp}`,
+            normalizedGithubUsername: normalizeGithub(`opt-lead-${optStamp}`),
+            sortOrder: 0,
+          },
+          {
+            registrationId: reg.id,
+            role: "MEMBER",
+            fullName: "Opt Member 2 No GH",
+            email: `opt.m2.${optStamp}@example.com`,
+            normalizedEmail: normalizeEmail(`opt.m2.${optStamp}@example.com`),
+            phone: `+9198222${Math.floor(10000 + Math.random() * 90000)}`,
+            normalizedPhone: normalizePhone(`+9198222${Math.floor(10000 + Math.random() * 90000)}`),
+            college: "NIT Trichy",
+            githubUsername: null,
+            normalizedGithubUsername: null,
+            sortOrder: 1,
+          },
+          {
+            registrationId: reg.id,
+            role: "MEMBER",
+            fullName: "Opt Member 3 No GH",
+            email: `opt.m3.${optStamp}@example.com`,
+            normalizedEmail: normalizeEmail(`opt.m3.${optStamp}@example.com`),
+            phone: `+9198333${Math.floor(10000 + Math.random() * 90000)}`,
+            normalizedPhone: normalizePhone(`+9198333${Math.floor(10000 + Math.random() * 90000)}`),
+            college: "NIT Trichy",
+            githubUsername: null,
+            normalizedGithubUsername: null,
+            sortOrder: 2,
+          },
+          {
+            registrationId: reg.id,
+            role: "MEMBER",
+            fullName: "Opt Member 4 With GH",
+            email: `opt.m4.${optStamp}@example.com`,
+            normalizedEmail: normalizeEmail(`opt.m4.${optStamp}@example.com`),
+            phone: `+9198444${Math.floor(10000 + Math.random() * 90000)}`,
+            normalizedPhone: normalizePhone(`+9198444${Math.floor(10000 + Math.random() * 90000)}`),
+            college: "NIT Trichy",
+            githubUsername: `opt-m4-${optStamp}`,
+            normalizedGithubUsername: normalizeGithub(`opt-m4-${optStamp}`),
+            sortOrder: 3,
+          },
+        ],
+      });
+
+      await tx.emailOutbox.createMany({
+        data: [
+          {
+            registrationId: reg.id,
+            recipient: leaderEmail,
+            emailType: "PARTICIPANT_ACK",
+            payload: {
+              registrationNumber: reg.registrationNumber,
+              type: "SQUAD",
+              teamName: reg.teamName,
+              leaderName: "Opt Leader",
+              feeFormatted: "₹200",
+            },
+            status: "PENDING",
+          },
+          ...organizers.map((recipient) => ({
+            registrationId: reg.id,
+            recipient,
+            emailType: "OWNER_NOTICE",
+            payload: {
+              registrationNumber: reg.registrationNumber,
+              type: "SQUAD",
+              teamName: reg.teamName,
+              feeFormatted: "₹200",
+              submittedAt: new Date().toISOString(),
+              participants: [
+                {
+                  fullName: "Opt Leader",
+                  email: leaderEmail,
+                  phone: "+919811100000",
+                  college: "NIT Trichy",
+                  githubUsername: `opt-lead-${optStamp}`,
+                  role: "LEADER",
+                },
+                {
+                  fullName: "Opt Member 2 No GH",
+                  email: `opt.m2.${optStamp}@example.com`,
+                  phone: "+919822200000",
+                  college: "NIT Trichy",
+                  githubUsername: null,
+                  role: "MEMBER",
+                },
+              ],
+              adminUrl: "https://hackathon.hyperlearningtech.in/admin/registrations",
+            },
+            status: "PENDING",
+          })),
+        ],
+      });
+
+      return reg;
+    }, { maxWait: 15000, timeout: 30000 });
+    createdRegIds.push(optSquad.id);
+
+    const optMembers = await prisma.participant.findMany({
+      where: { registrationId: optSquad.id },
+      orderBy: { sortOrder: "asc" },
+    });
+    assert(
+      optMembers.length === 4 &&
+        optMembers[1].githubUsername === null &&
+        optMembers[2].githubUsername === null &&
+        optMembers[3].githubUsername === `opt-m4-${optStamp}`,
+      "4-member squad stores multiple null optional member GitHub handles without placeholders"
+    );
+
+    const queuedOptEmails = await prisma.emailOutbox.findMany({
+      where: { registrationId: optSquad.id },
+    });
+    assert(
+      queuedOptEmails.length === 2 &&
+        queuedOptEmails.filter((e: any) => e.emailType === "PARTICIPANT_ACK").length === 1 &&
+        queuedOptEmails.filter((e: any) => e.emailType === "OWNER_NOTICE").length === 1 &&
+        queuedOptEmails.every((e: any) => e.recipient !== "hyperlearningtech@gmail.com"),
+      "Exactly 2 emails queued per registration (leader PARTICIPANT_ACK + single admin OWNER_NOTICE)"
+    );
+
+    // Duplicate non-null member GitHub handle across teams is blocked by DB unique index
+    let dupNonNullGithubBlocked = false;
+    try {
+      await prisma.participant.create({
+        data: {
+          registrationId: utrReg1.id,
+          role: "MEMBER",
+          fullName: "Dup M4 GH",
+          email: `dup.m4.${optStamp}@example.com`,
+          normalizedEmail: normalizeEmail(`dup.m4.${optStamp}@example.com`),
+          phone: `+9198555${Math.floor(10000 + Math.random() * 90000)}`,
+          normalizedPhone: normalizePhone(`+9198555${Math.floor(10000 + Math.random() * 90000)}`),
+          college: "NIT Trichy",
+          githubUsername: `OPT-M4-${optStamp}`,
+          normalizedGithubUsername: normalizeGithub(`OPT-M4-${optStamp}`),
+          sortOrder: 3,
+        },
+      });
+    } catch (e: any) {
+      if (e?.code === "P2002") dupNonNullGithubBlocked = true;
+    }
+    assert(
+      dupNonNullGithubBlocked,
+      "PostgreSQL unique index still blocks duplicate non-null member GitHub usernames"
+    );
+
+    // Quota & participant-priority verification (using mock transport so zero test mail hits live Resend)
+    const prevMockEmail = process.env.MOCK_EMAIL_DELIVERY;
+    const prevEnforceQuota = process.env.ENFORCE_EMAIL_QUOTA;
+    const prevDailyLimit = process.env.EMAIL_DAILY_LIMIT;
+    try {
+      const now = new Date();
+      const utcDayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+      const sentTodayBaseline = await prisma.emailOutbox.count({
+        where: { status: "SENT", sentAt: { gte: utcDayStart } },
+      });
+
+      process.env.MOCK_EMAIL_DELIVERY = "true";
+      process.env.ENFORCE_EMAIL_QUOTA = "true";
+
+      if (sentTodayBaseline + 10 <= 100) {
+        // Reserve window active (dailyRemaining === 10 <= PARTICIPANT_RESERVE):
+        // PARTICIPANT_ACK sends immediately while OWNER_NOTICE is cleanly deferred with retryCount=0
+        process.env.EMAIL_DAILY_LIMIT = String(sentTodayBaseline + 10);
+        const reserveRun = await processEmailOutbox(optSquad.id);
+        const ackAfterReserve = await prisma.emailOutbox.findFirst({
+          where: { registrationId: optSquad.id, emailType: "PARTICIPANT_ACK" },
+        });
+        const ownerAfterReserve = await prisma.emailOutbox.findFirst({
+          where: { registrationId: optSquad.id, emailType: "OWNER_NOTICE" },
+        });
+        assert(
+          reserveRun.sent === 1 &&
+            reserveRun.deferredByQuota >= 1 &&
+            ackAfterReserve?.status === "SENT" &&
+            ownerAfterReserve?.status === "PENDING" &&
+            ownerAfterReserve?.retryCount === 0 &&
+            ownerAfterReserve?.nextRetryAt !== null,
+          "Reserve quota prioritises PARTICIPANT_ACK and defers OWNER_NOTICE without burning retryCount"
+        );
+      }
+
+      // Queue SPOT_CONFIRMED (only to leader) under 0 remaining daily quota -> deferred cleanly
+      const spotEmail = await prisma.emailOutbox.create({
+        data: {
+          registrationId: optSquad.id,
+          recipient: leaderEmail,
+          emailType: "SPOT_CONFIRMED",
+          payload: {
+            registrationNumber: optSquad.registrationNumber,
+            type: "SQUAD",
+            teamName: optSquad.teamName,
+            leaderName: "Opt Leader",
+          },
+          status: "PENDING",
+        },
+      });
+
+      const currentSentToday = await prisma.emailOutbox.count({
+        where: { status: "SENT", sentAt: { gte: utcDayStart } },
+      });
+      if (currentSentToday >= 1 && currentSentToday <= 100) {
+        process.env.EMAIL_DAILY_LIMIT = String(currentSentToday);
+        const exhaustedRun = await processEmailOutbox(optSquad.id);
+        const spotAfterExhausted = await prisma.emailOutbox.findUnique({
+          where: { id: spotEmail.id },
+        });
+        assert(
+          exhaustedRun.sent === 0 &&
+            exhaustedRun.deferredByQuota >= 1 &&
+            spotAfterExhausted?.status === "PENDING" &&
+            spotAfterExhausted?.retryCount === 0 &&
+            spotAfterExhausted?.nextRetryAt !== null,
+          "Exhausted daily quota defers pending SPOT_CONFIRMED safely without burning retryCount"
+        );
+      }
+
+      // Restore sufficient daily limit (make nextRetryAt immediately eligible) -> delivers SPOT_CONFIRMED solely to leader
+      await prisma.emailOutbox.update({
+        where: { id: spotEmail.id },
+        data: { nextRetryAt: new Date(Date.now() - 1000) },
+      });
+      process.env.EMAIL_DAILY_LIMIT = "100";
+      const recoveredRun = await processEmailOutbox(optSquad.id);
+      const spotAfterRecovery = await prisma.emailOutbox.findUnique({
+        where: { id: spotEmail.id },
+      });
+      assert(
+        recoveredRun.sent >= 1 &&
+          spotAfterRecovery?.status === "SENT" &&
+          spotAfterRecovery?.recipient === leaderEmail,
+        "SPOT_CONFIRMED confirmation delivers solely to team leader once quota is available"
+      );
+    } finally {
+      if (prevMockEmail !== undefined) process.env.MOCK_EMAIL_DELIVERY = prevMockEmail;
+      else delete process.env.MOCK_EMAIL_DELIVERY;
+      if (prevEnforceQuota !== undefined) process.env.ENFORCE_EMAIL_QUOTA = prevEnforceQuota;
+      else delete process.env.ENFORCE_EMAIL_QUOTA;
+      if (prevDailyLimit !== undefined) process.env.EMAIL_DAILY_LIMIT = prevDailyLimit;
+      else delete process.env.EMAIL_DAILY_LIMIT;
+    }
+  } finally {
+    for (const rid of createdRegIds) {
+      await prisma.ambassadorCommission.deleteMany({ where: { registrationId: rid } }).catch(() => {});
+      await prisma.registration.delete({ where: { id: rid } }).catch(() => {});
+    }
+    for (const aid of createdAmbassadorIds) {
+      await prisma.ambassador.delete({ where: { id: aid } }).catch(() => {});
+    }
+    for (const cid of createdCouponIds) {
+      await prisma.coupon.delete({ where: { id: cid } }).catch(() => {});
+    }
+  }
 
   console.log("\n=======================================================");
   console.log(`TEST SUITE RESULTS: ${passCount} PASSED, ${failCount} FAILED`);

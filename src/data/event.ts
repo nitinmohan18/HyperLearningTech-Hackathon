@@ -8,7 +8,7 @@ export const event = {
   organiser: "HyperLearningTech",
   website: "hyperlearningtech.in",
   portalUrl: "hackathon.hyperlearningtech.in",
-  registrationUrl: "https://unstop.com/p/hyperlearningtech-winter-hackathon-26-hyper-learning-tech-1829487",
+  registrationUrl: "/register",
   competitionStart: "2026-12-26T22:00:00+05:30",
   competitionEnd: "2026-12-27T22:00:00+05:30",
   timezone: "Asia/Kolkata",

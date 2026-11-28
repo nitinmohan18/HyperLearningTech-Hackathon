@@ -29,7 +29,7 @@ export default function CampusAmbassadorTermsPage() {
             Ambassador <span className="italic text-[#ffd89b]">Terms & Notice</span>
           </h1>
           <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#cfc6ba]">
-            Guidelines governing eligibility, ethical promotion, Unstop referral attribution, and participant data protection for Winter Hackathon ’26.
+            Guidelines governing eligibility, ethical promotion, official registration referral attribution, and participant data protection for Winter Hackathon ’26.
           </p>
         </div>
 

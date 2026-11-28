@@ -120,7 +120,7 @@ export default function CampusAmbassadorApplyPage() {
             <p className="mt-1 text-xs sm:text-sm text-[#8e8275]">
               {activeTab === "apply"
                 ? "Open to everyone · Free to apply"
-                : "Log paid Unstop teams for verification"}
+                : "Log paid referred teams for verification"}
             </p>
           </div>
 
@@ -136,7 +136,7 @@ export default function CampusAmbassadorApplyPage() {
                   </h2>
                 </div>
                 <p className="text-xs sm:text-sm text-[#d6cec2]">
-                  Thanks, <strong className="text-white">{form.fullName}</strong>. We will review your application and email your HLTCA ID and private referral link.
+                  Thanks, <strong className="text-white">{form.fullName}</strong>. We will review your application and email your HLTCA referral code and shareable registration URL (<code className="font-mono text-[#ffd89b]">/register?ref=HLTCA...</code>).
                 </p>
                 <div className="rounded-lg border border-white/[0.1] bg-[#0f0a07] px-3.5 py-2.5 flex items-center justify-between gap-2">
                   <div>

@@ -25,10 +25,10 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    // 1. Process pending/failed emails in the outbox
+    // 1. Process pending/failed emails in the outbox (quota-aware, participant-priority)
     const result = await processEmailOutbox();
 
-    // 2. Automatically prune expired RateLimit database rows to prevent table bloat
+    // 2. Prune expired RateLimit database rows (EmailOutbox history is preserved intact)
     const prunedLimits = await pruneExpiredRateLimits();
 
     return NextResponse.json({
