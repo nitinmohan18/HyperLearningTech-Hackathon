@@ -24,9 +24,14 @@ import { searchGithubUsers, verifyGithubUserExists } from "../src/lib/github";
 import {
   calculateCouponDiscountPaise,
   calculateReferralDiscountPaise,
+  couponRequiresActiveReferral,
   resolvePaymentQrAsset,
   formatPaise,
 } from "../src/lib/coupons";
+import {
+  getPrismaRuntimeEnvironment,
+  getValidatedDatabaseUrl,
+} from "../src/lib/prisma";
 import { verifyTurnstileToken } from "../src/lib/turnstile";
 import { validateProposalBuffer } from "../src/lib/file-validator";
 import JSZip from "jszip";
@@ -604,6 +609,28 @@ async function runSecurityTests() {
       "Excessive fixed discount is capped at original fee"
     );
 
+    const sirt20Disc = calculateCouponDiscountPaise(
+      { discountType: "PERCENTAGE", discountValue: 20, maxDiscountPaise: null },
+      20000
+    );
+    assert(
+      sirt20Disc.discountPaise === 4000 &&
+        sirt20Disc.finalPayablePaise === 16000 &&
+        !couponRequiresActiveReferral("SIRT-20"),
+      "SIRT-20 calculates 20% OFF (₹160 payable) and works without a referral"
+    );
+
+    const hlt10Disc = calculateCouponDiscountPaise(
+      { discountType: "PERCENTAGE", discountValue: 10, maxDiscountPaise: null },
+      20000
+    );
+    assert(
+      hlt10Disc.discountPaise === 2000 &&
+        hlt10Disc.finalPayablePaise === 18000 &&
+        couponRequiresActiveReferral("hlt-10"),
+      "HLT-10 calculates 10% OFF (₹180 payable) and requires an active ambassador referral"
+    );
+
     // Dynamic QR asset resolution checks real files under public/images/
     const qr200 = resolvePaymentQrAsset(20000);
     assert(
@@ -752,6 +779,85 @@ async function runSecurityTests() {
       else delete process.env.OWNER_EMAIL;
       if (prevAdminOrg !== undefined) process.env.ADMIN_ORGANIZER_EMAIL = prevAdminOrg;
       else delete process.env.ADMIN_ORGANIZER_EMAIL;
+    }
+  }
+
+  // SECTION 12: Vercel Preview vs Production vs Local Dev Database Isolation
+  console.log("\nSection 12: Vercel Preview vs Production vs Local Dev Database Isolation");
+  {
+    const envKeys = [
+      "VERCEL_ENV",
+      "NODE_ENV",
+      "DATABASE_URL",
+      "EXPECTED_DATABASE_HOST",
+      "DEV_DATABASE_URL",
+      "DEV_EXPECTED_DATABASE_HOST",
+      "PROD_EXPECTED_DATABASE_HOST",
+    ] as const;
+    const saved = new Map<string, string | undefined>();
+    for (const k of envKeys) {
+      saved.set(k, process.env[k]);
+    }
+
+    try {
+      // 1. Vercel Preview selects isolated DEV_DATABASE_URL even when DATABASE_URL points to production
+      process.env.VERCEL_ENV = "preview";
+      (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+      process.env.DATABASE_URL = "postgresql://u:p@ep-prod-branch-pooler.us-east-2.aws.neon.tech/db";
+      process.env.EXPECTED_DATABASE_HOST = "ep-prod-branch.us-east-2.aws.neon.tech";
+      process.env.DEV_DATABASE_URL = "postgresql://u:p@ep-dev-branch-pooler.us-east-2.aws.neon.tech/db";
+      process.env.DEV_EXPECTED_DATABASE_HOST = "ep-dev-branch.us-east-2.aws.neon.tech";
+      process.env.PROD_EXPECTED_DATABASE_HOST = "ep-prod-branch.us-east-2.aws.neon.tech";
+
+      assert(
+        getPrismaRuntimeEnvironment() === "preview" &&
+          getValidatedDatabaseUrl().includes("ep-dev-branch"),
+        "Vercel Preview selects isolated DEV_DATABASE_URL over shared production DATABASE_URL"
+      );
+
+      // 2. Vercel Preview blocks connecting to production branch if DEV_DATABASE_URL is absent
+      delete process.env.DEV_DATABASE_URL;
+      delete process.env.DEV_EXPECTED_DATABASE_HOST;
+      let previewBlockedProd = false;
+      try {
+        getValidatedDatabaseUrl();
+      } catch (err: any) {
+        previewBlockedProd = /isolation|production/i.test(err?.message || "");
+      }
+      assert(
+        previewBlockedProd,
+        "Vercel Preview refuses to connect when preview DB resolves to PROD_EXPECTED_DATABASE_HOST"
+      );
+
+      // 3. Vercel Preview does not fall back silently when preview URLs are missing
+      delete process.env.DATABASE_URL;
+      let previewMissingCaught = false;
+      try {
+        getValidatedDatabaseUrl();
+      } catch {
+        previewMissingCaught = true;
+      }
+      assert(previewMissingCaught, "Vercel Preview fails explicitly when no preview DB URL is set");
+
+      // 4. Vercel Production uses DATABASE_URL + EXPECTED_DATABASE_HOST and ignores DEV_DATABASE_URL
+      process.env.VERCEL_ENV = "production";
+      process.env.DATABASE_URL = "postgresql://u:p@ep-prod-branch-pooler.us-east-2.aws.neon.tech/db";
+      process.env.EXPECTED_DATABASE_HOST = "ep-prod-branch.us-east-2.aws.neon.tech";
+      process.env.DEV_DATABASE_URL = "postgresql://u:p@ep-dev-branch-pooler.us-east-2.aws.neon.tech/db";
+      assert(
+        getPrismaRuntimeEnvironment() === "production" &&
+          getValidatedDatabaseUrl().includes("ep-prod-branch"),
+        "Vercel Production strictly uses production DATABASE_URL and ignores DEV_DATABASE_URL"
+      );
+    } finally {
+      for (const k of envKeys) {
+        const val = saved.get(k);
+        if (val !== undefined) {
+          (process.env as Record<string, string | undefined>)[k] = val;
+        } else {
+          delete (process.env as Record<string, string | undefined>)[k];
+        }
+      }
     }
   }
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit, getClientIp } from "@/lib/security";
-import { RATE_LIMITS } from "@/lib/constants";
+import { RATE_LIMITS, EVENT_DETAILS } from "@/lib/constants";
 import { validateCouponForRegistration } from "@/lib/coupons";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +22,14 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => ({}));
     const rawCode = typeof body?.code === "string" ? body.code : "";
+    const rawReferralCode =
+      typeof body?.referralCode === "string" ? body.referralCode : null;
 
-    const result = await validateCouponForRegistration(rawCode);
+    const result = await validateCouponForRegistration(
+      rawCode,
+      EVENT_DETAILS.squadFeePaise,
+      rawReferralCode
+    );
     if (!result.valid) {
       return NextResponse.json(
         {
@@ -38,6 +44,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       valid: true,
       code: result.coupon.code,
+      requiresActiveReferral: result.requiresActiveReferral,
       description: result.coupon.description,
       originalFeePaise: result.originalFeePaise,
       discountPaise: result.discountPaise,

@@ -1534,6 +1534,118 @@ async function main() {
       if (prevDailyLimit !== undefined) process.env.EMAIL_DAILY_LIMIT = prevDailyLimit;
       else delete process.env.EMAIL_DAILY_LIMIT;
     }
+
+    // 7. Official Event Coupons (SIRT-20 & HLT-10) & Eligibility Enforcement
+    console.log("\n--- 10. Official Event Coupons (SIRT-20 & HLT-10) ---");
+    const dbActiveOfficial = await prisma.coupon.findMany({
+      where: {
+        isActive: true,
+        id: { notIn: createdCouponIds },
+      },
+      orderBy: { code: "asc" },
+    });
+    assert(
+      dbActiveOfficial.length === 2 &&
+        dbActiveOfficial[0].code === "HLT-10" &&
+        dbActiveOfficial[0].discountType === "PERCENTAGE" &&
+        dbActiveOfficial[0].discountValue === 10 &&
+        dbActiveOfficial[0].maxUses === null &&
+        dbActiveOfficial[0].expiresAt === null &&
+        dbActiveOfficial[1].code === "SIRT-20" &&
+        dbActiveOfficial[1].discountType === "PERCENTAGE" &&
+        dbActiveOfficial[1].discountValue === 20 &&
+        dbActiveOfficial[1].maxUses === null &&
+        dbActiveOfficial[1].expiresAt === null,
+      "Only HLT-10 (10%) and SIRT-20 (20%) are active official coupons with no invented maxUses/expiry"
+    );
+
+    const sirtSolo = await resolveRegistrationPricing({
+      originalFeePaise: 20000,
+      rawCouponCode: "sirt-20",
+    });
+    assert(
+      sirtSolo.ok &&
+        sirtSolo.discountSource === "COUPON" &&
+        sirtSolo.discountPaise === 4000 &&
+        sirtSolo.finalPayablePaise === 16000 &&
+        sirtSolo.ambassador === null &&
+        sirtSolo.qrPath === "/images/payment-qr-160.png",
+      "SIRT-20 applies 20% OFF (₹160 payable, payment-qr-160.png) without a referral"
+    );
+
+    const sirtWithRef = await resolveRegistrationPricing({
+      originalFeePaise: 20000,
+      rawCouponCode: "SIRT-20",
+      rawReferralCode: activeReferralCode,
+    });
+    assert(
+      sirtWithRef.ok &&
+        sirtWithRef.discountSource === "COUPON" &&
+        sirtWithRef.discountPaise === 4000 &&
+        sirtWithRef.finalPayablePaise === 16000 &&
+        sirtWithRef.coupon?.code === "SIRT-20" &&
+        sirtWithRef.ambassador?.referralCode === activeReferralCode &&
+        sirtWithRef.qrPath === "/images/payment-qr-160.png",
+      "SIRT-20 + valid referral does NOT stack (stays ₹160) while preserving ambassador attribution"
+    );
+
+    const hlt10WithoutRefValidate = await validateCouponForRegistration("HLT-10", 20000);
+    assert(
+      !hlt10WithoutRefValidate.valid && hlt10WithoutRefValidate.status === 400,
+      "HLT-10 validation rejects usage without an active ambassador referral code"
+    );
+
+    const hlt10WithoutRefPricing = await resolveRegistrationPricing({
+      originalFeePaise: 20000,
+      rawCouponCode: "HLT-10",
+    });
+    assert(
+      !hlt10WithoutRefPricing.ok && hlt10WithoutRefPricing.field === "couponCode",
+      "HLT-10 pricing revalidation rejects submission when referral code is omitted"
+    );
+
+    const hlt10WithInactiveRef = await resolveRegistrationPricing({
+      originalFeePaise: 20000,
+      rawCouponCode: "HLT-10",
+      rawReferralCode: inactiveReferralCode,
+    });
+    assert(
+      !hlt10WithInactiveRef.ok && hlt10WithInactiveRef.field === "referralCode",
+      "HLT-10 rejects inactive ambassador referral code"
+    );
+
+    const secondAmb = await prisma.ambassador.create({
+      data: {
+        fullName: "Second Active Ambassador",
+        email: `amb2.${Date.now()}@example.com`,
+        referralCode: `HLTCAELG${stamp.slice(-4)}`,
+        isActive: true,
+        commissionPaise: 5000,
+      },
+    });
+    createdAmbassadorIds.push(secondAmb.id);
+
+    const hlt10WithAnyActiveRef = await resolveRegistrationPricing({
+      originalFeePaise: 20000,
+      rawCouponCode: "hlt-10",
+      rawReferralCode: secondAmb.referralCode,
+    });
+    assert(
+      hlt10WithAnyActiveRef.ok &&
+        hlt10WithAnyActiveRef.discountSource === "COUPON" &&
+        hlt10WithAnyActiveRef.discountPaise === 2000 &&
+        hlt10WithAnyActiveRef.finalPayablePaise === 18000 &&
+        hlt10WithAnyActiveRef.coupon?.code === "HLT-10" &&
+        hlt10WithAnyActiveRef.ambassador?.id === secondAmb.id &&
+        hlt10WithAnyActiveRef.qrPath === "/images/payment-qr-180.png",
+      "HLT-10 works with any active ambassador referral code (10% OFF -> ₹180, non-stacking, attribution preserved)"
+    );
+
+    const nonexistentCoupon = await validateCouponForRegistration("INVALID99", 20000);
+    assert(
+      !nonexistentCoupon.valid && nonexistentCoupon.status === 404,
+      "Nonexistent coupon is rejected cleanly"
+    );
   } finally {
     for (const rid of createdRegIds) {
       await prisma.ambassadorCommission.deleteMany({ where: { registrationId: rid } }).catch(() => {});

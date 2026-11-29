@@ -4,17 +4,21 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "cross-env PRISMA_ENV=production prisma generate && next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "postinstall": "cross-env PRISMA_ENV=production prisma generate",
+    "postinstall": "prisma generate",
     "db:generate:dev": "cross-env PRISMA_ENV=development prisma generate",
     "db:status:dev": "cross-env PRISMA_ENV=development prisma migrate status",
     "db:migrate:dev": "cross-env PRISMA_ENV=development prisma migrate dev",
+    "db:status:preview": "cross-env PRISMA_ENV=preview prisma migrate status",
+    "db:migrate:deploy:preview": "cross-env PRISMA_ENV=preview prisma migrate deploy",
     "db:generate:prod": "cross-env PRISMA_ENV=production prisma generate",
     "db:status:prod": "cross-env PRISMA_ENV=production prisma migrate status",
-    "db:migrate:deploy:prod": "cross-env PRISMA_ENV=production prisma migrate deploy"
+    "db:migrate:deploy:prod": "cross-env PRISMA_ENV=production prisma migrate deploy",
+    "db:seed:coupons:dev": "cross-env PRISMA_ENV=development tsx scripts/seed-coupons.ts",
+    "db:seed:coupons:prod": "cross-env PRISMA_ENV=production tsx scripts/seed-coupons.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1176.0",

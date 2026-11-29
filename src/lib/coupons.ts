@@ -86,6 +86,12 @@ export function calculateReferralDiscountPaise(originalFeePaise: number): {
   };
 }
 
+const REFERRAL_REQUIRED_COUPON_CODES = new Set<string>(["HLT-10"]);
+
+export function couponRequiresActiveReferral(code: string): boolean {
+  return REFERRAL_REQUIRED_COUPON_CODES.has(code.trim().toUpperCase());
+}
+
 export interface ValidatedCouponResult {
   valid: true;
   coupon: {
@@ -98,6 +104,7 @@ export interface ValidatedCouponResult {
     usedCount: number;
     description: string | null;
   };
+  requiresActiveReferral: boolean;
   originalFeePaise: number;
   discountPaise: number;
   finalPayablePaise: number;
@@ -116,7 +123,8 @@ export interface InvalidCouponResult {
 
 export async function validateCouponForRegistration(
   rawCode: string,
-  originalFeePaise: number = EVENT_DETAILS.squadFeePaise
+  originalFeePaise: number = EVENT_DETAILS.squadFeePaise,
+  rawReferralCode?: string | null
 ): Promise<ValidatedCouponResult | InvalidCouponResult> {
   const parsed = CouponCodeSchema.safeParse(rawCode);
   if (!parsed.success) {
@@ -158,6 +166,29 @@ export async function validateCouponForRegistration(
     };
   }
 
+  const requiresActiveReferral = couponRequiresActiveReferral(coupon.code);
+  if (requiresActiveReferral) {
+    if (!rawReferralCode || !rawReferralCode.trim()) {
+      return {
+        valid: false,
+        status: 400,
+        error: `Coupon ${coupon.code} requires an active Campus Ambassador referral code.`,
+      };
+    }
+
+    const referralCheck = await validateAmbassadorReferralCode(
+      rawReferralCode,
+      originalFeePaise
+    );
+    if (!referralCheck.valid) {
+      return {
+        valid: false,
+        status: 400,
+        error: `Coupon ${coupon.code} requires an active Campus Ambassador referral code.`,
+      };
+    }
+  }
+
   const { discountPaise, finalPayablePaise } = calculateCouponDiscountPaise(
     coupon,
     originalFeePaise
@@ -195,6 +226,7 @@ export async function validateCouponForRegistration(
       usedCount: coupon.usedCount,
       description: coupon.description,
     },
+    requiresActiveReferral,
     originalFeePaise,
     discountPaise,
     finalPayablePaise,
@@ -330,7 +362,7 @@ export async function resolveRegistrationPricing(params: {
       ? validateAmbassadorReferralCode(rawReferralCode!, originalFeePaise)
       : Promise.resolve(null),
     hasCoupon
-      ? validateCouponForRegistration(rawCouponCode!, originalFeePaise)
+      ? validateCouponForRegistration(rawCouponCode!, originalFeePaise, rawReferralCode)
       : Promise.resolve(null),
   ]);
 

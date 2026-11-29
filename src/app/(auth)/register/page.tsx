@@ -345,6 +345,21 @@ export default function RegisterPage() {
     }
   };
 
+  const clearReferralDependentCoupon = (): boolean => {
+    if (
+      couponState.status === "applied" &&
+      couponState.code === "HLT-10"
+    ) {
+      const msg = "Coupon HLT-10 requires an active Campus Ambassador referral code.";
+      setShowCouponInput(true);
+      setCouponState({ status: "invalid", code: couponState.code, message: msg });
+      setFormData((prev) => ({ ...prev, couponCode: "" }));
+      setFieldErrors((prev) => ({ ...prev, couponCode: msg }));
+      return true;
+    }
+    return false;
+  };
+
   const validateReferralWithServer = async (
     rawCode: string,
     options?: { isInitialLoad?: boolean }
@@ -352,8 +367,11 @@ export default function RegisterPage() {
     const cleaned = rawCode.trim().toUpperCase();
     if (!cleaned) {
       const prevPayable = activePayablePaiseRef.current;
+      const clearedDependent = clearReferralDependentCoupon();
       const nextPayable =
-        couponState.status === "applied" ? couponState.finalPayablePaise : 20000;
+        couponState.status === "applied" && !clearedDependent
+          ? couponState.finalPayablePaise
+          : 20000;
       setReferralState({ status: "idle" });
       handlePayableTransition(prevPayable, nextPayable, options?.isInitialLoad);
       setFieldErrors((prev) => {
@@ -368,6 +386,10 @@ export default function RegisterPage() {
     const parsed = ReferralCodeSchema.safeParse(cleaned);
     if (!parsed.success) {
       const msg = parsed.error.issues[0]?.message || "Invalid referral code format.";
+      const clearedDependent = clearReferralDependentCoupon();
+      if (clearedDependent) {
+        handlePayableTransition(activePayablePaiseRef.current, 20000, options?.isInitialLoad);
+      }
       setReferralState({ status: "invalid", code: cleaned, message: msg });
       setFieldErrors((prev) => ({ ...prev, referralCode: msg }));
       return false;
@@ -426,6 +448,10 @@ export default function RegisterPage() {
       }
 
       const msg = data?.error || "Invalid or inactive referral code.";
+      const clearedDependent = clearReferralDependentCoupon();
+      if (clearedDependent) {
+        handlePayableTransition(prevPayable, 20000, options?.isInitialLoad);
+      }
       setReferralState({ status: "invalid", code: cleaned, message: msg });
       setFieldErrors((prev) => ({ ...prev, referralCode: msg }));
       return false;
@@ -439,8 +465,11 @@ export default function RegisterPage() {
 
   const handleRemoveReferral = () => {
     const prevPayable = activePayablePaiseRef.current;
+    const clearedDependent = clearReferralDependentCoupon();
     const nextPayable =
-      couponState.status === "applied" ? couponState.finalPayablePaise : 20000;
+      couponState.status === "applied" && !clearedDependent
+        ? couponState.finalPayablePaise
+        : 20000;
     setReferralState({ status: "idle" });
     setQrLoadError(null);
     setShowReferralInput(false);
@@ -456,7 +485,7 @@ export default function RegisterPage() {
 
   const applyCouponWithServer = async (
     rawCode: string,
-    options?: { isInitialLoad?: boolean }
+    options?: { isInitialLoad?: boolean; referralCodeOverride?: string }
   ): Promise<boolean> => {
     const cleaned = rawCode.trim().toUpperCase();
     if (!cleaned) {
@@ -484,12 +513,22 @@ export default function RegisterPage() {
       return next;
     });
 
+    const activeReferralForCheck =
+      options?.referralCodeOverride !== undefined
+        ? options.referralCodeOverride.trim().toUpperCase()
+        : referralState.status === "valid"
+          ? referralState.code
+          : formData.referralCode.trim().toUpperCase();
+
     try {
       const prevPayable = activePayablePaiseRef.current;
       const res = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: cleaned }),
+        body: JSON.stringify({
+          code: cleaned,
+          ...(activeReferralForCheck ? { referralCode: activeReferralForCheck } : {}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.valid) {
@@ -636,10 +675,13 @@ export default function RegisterPage() {
       }
 
       if (effectiveRef) {
-        void validateReferralWithServer(effectiveRef, { isInitialLoad: true });
+        await validateReferralWithServer(effectiveRef, { isInitialLoad: true });
       }
       if (draftCoupon) {
-        void applyCouponWithServer(draftCoupon, { isInitialLoad: true });
+        await applyCouponWithServer(draftCoupon, {
+          isInitialLoad: true,
+          referralCodeOverride: effectiveRef || undefined,
+        });
       }
     }
     loadDraft();
