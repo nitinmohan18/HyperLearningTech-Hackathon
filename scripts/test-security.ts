@@ -10,10 +10,17 @@ import {
   UploadUrlRequestSchema,
   AdminPaymentVerifySchema,
   AdminPaymentRejectSchema,
+  RegistrationAvailabilitySchema,
+  RegistrationPreflightSchema,
   RegistrationSubmitSchema,
   CouponCodeSchema,
   ReferralCodeSchema,
 } from "../src/lib/validations";
+import { verifySameOriginRequest } from "../src/lib/registration-checks";
+import {
+  classifyRegistrationsForCleanup,
+  isRealSentQuotaEmail,
+} from "./reset-test-registrations";
 import {
   renderParticipantAckHtml,
   renderOwnerNotificationHtml,
@@ -859,6 +866,145 @@ async function runSecurityTests() {
         }
       }
     }
+  }
+
+  // SECTION 13: Real-Time Availability Enumeration Protection, Preflight & Safe Cleanup Classification
+  console.log("\nSection 13: Real-Time Availability Protection, Preflight & Safe Cleanup Classification");
+  {
+    const crossSiteAvail = new Request("https://hackathon.hyperlearningtech.in/api/registrations/check-availability", {
+      method: "POST",
+      headers: { "sec-fetch-site": "cross-site" },
+    });
+    assert(!verifySameOriginRequest(crossSiteAvail).allowed, "Blocks cross-site requests to availability endpoint");
+
+    const mismatchedOriginAvail = new Request("https://hackathon.hyperlearningtech.in/api/registrations/check-availability", {
+      method: "POST",
+      headers: {
+        host: "hackathon.hyperlearningtech.in",
+        origin: "https://bot-enumerator.invalid",
+      },
+    });
+    assert(!verifySameOriginRequest(mismatchedOriginAvail).allowed, "Blocks Origin/Host mismatch on availability & preflight endpoints");
+
+    const sameOriginAvail = new Request("https://hackathon.hyperlearningtech.in/api/registrations/check-availability", {
+      method: "POST",
+      headers: {
+        host: "hackathon.hyperlearningtech.in",
+        origin: "https://hackathon.hyperlearningtech.in",
+        "sec-fetch-site": "same-origin",
+      },
+    });
+    assert(verifySameOriginRequest(sameOriginAvail).allowed, "Allows same-origin browser requests to availability & preflight endpoints");
+
+    assert(
+      !RegistrationAvailabilitySchema.safeParse({}).success &&
+        RegistrationAvailabilitySchema.safeParse({ email: "user@example.com" }).success,
+      "RegistrationAvailabilitySchema rejects empty requests and accepts valid identifier checks"
+    );
+
+    assert(
+      RegistrationPreflightSchema.safeParse({
+        type: "SQUAD",
+        teamName: "Preflight Squad",
+        participants: [
+          {
+            fullName: "Lead User",
+            email: "lead@example.com",
+            phone: "9876543210",
+            college: "NIT Surathkal",
+            githubUsername: "leaduser",
+            role: "LEADER",
+            sortOrder: 0,
+          },
+          {
+            fullName: "Member Two",
+            email: "m2@example.com",
+            phone: "9876543211",
+            college: "NIT Surathkal",
+            githubUsername: null,
+            role: "MEMBER",
+            sortOrder: 1,
+          },
+        ],
+      }).success,
+      "RegistrationPreflightSchema validates leader + partial optional member details before payment"
+    );
+
+    assert(
+      !RegistrationPreflightSchema.safeParse({
+        type: "SQUAD",
+        teamName: "Dup Preflight",
+        participants: [
+          {
+            fullName: "Lead User",
+            email: "dup@example.com",
+            phone: "9876543210",
+            college: "NIT",
+            githubUsername: "leaduser",
+            role: "LEADER",
+            sortOrder: 0,
+          },
+          {
+            fullName: "Member Two",
+            email: "DUP@example.com",
+            phone: "9876543211",
+            college: "NIT",
+            githubUsername: null,
+            role: "MEMBER",
+            sortOrder: 1,
+          },
+        ],
+      }).success,
+      "RegistrationPreflightSchema catches intra-squad duplicate email case-insensitively"
+    );
+
+    const mockRegs = [
+      {
+        id: "t1",
+        registrationNumber: "HLT-TST-9991",
+        teamName: "Test Team",
+        status: "SUBMITTED",
+        couponId: null,
+        couponCode: null,
+        ambassadorId: null,
+        idempotencyKey: null,
+        createdAt: new Date(),
+        participants: [{ email: "lead@example.com", fullName: "Test Lead" }],
+        payment: null,
+        proposalFile: null,
+        emailOutbox: [],
+        commission: null,
+      },
+      {
+        id: "g1",
+        registrationNumber: "HLT-W26-REAL1",
+        teamName: "Real Hackers",
+        status: "CONFIRMED",
+        couponId: null,
+        couponCode: null,
+        ambassadorId: null,
+        idempotencyKey: "sub_real_123456",
+        createdAt: new Date(),
+        participants: [{ email: "real.participant@gmail.com", fullName: "Real Builder" }],
+        payment: null,
+        proposalFile: null,
+        emailOutbox: [],
+        commission: null,
+      },
+    ];
+    const classified = classifyRegistrationsForCleanup(mockRegs);
+    assert(
+      classified.approvedTestRegistrations.map((r) => r.id).join(",") === "t1" &&
+        classified.genuineRegistrations.map((r) => r.id).join(",") === "g1",
+      "Safe cleanup classifier separates synthetic test registrations from genuine participants"
+    );
+
+    assert(
+      isRealSentQuotaEmail({ id: "e1", status: "SENT", emailType: "PARTICIPANT_ACK", providerMessageId: "re_12345" }) &&
+        !isRealSentQuotaEmail({ id: "e2", status: "SENT", emailType: "PARTICIPANT_ACK", providerMessageId: "mock_12345" }) &&
+        !isRealSentQuotaEmail({ id: "e3", status: "PENDING", emailType: "OWNER_NOTICE", providerMessageId: null }),
+      "Cleanup quota guard preserves real SENT Resend records while targeting mock/unsent test email jobs"
+    );
   }
 
   console.log("\n=======================================================");

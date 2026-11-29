@@ -30,6 +30,9 @@ export const PROPOSAL_LIMITS = {
 export const RATE_LIMITS = {
   LOGIN_ATTEMPTS: { points: 5, windowSeconds: 15 * 60 }, // 5 attempts per 15 min
   DRAFT_SAVE: { points: 60, windowSeconds: 60 }, // 60 updates per min
+  AVAILABILITY_CHECK: { points: 30, windowSeconds: 60 }, // 30 availability checks per min
+  AVAILABILITY_WINDOW_15M: { points: 150, windowSeconds: 15 * 60 }, // Anti-enumeration 15m ceiling
+  PREFLIGHT_CHECK: { points: 20, windowSeconds: 60 }, // 20 pre-payment preflights per min
   FINAL_SUBMIT: { points: 10, windowSeconds: 60 }, // 10 submit attempts per min
   UPLOAD_REQUEST: { points: 10, windowSeconds: 60 }, // 10 upload urls per min
   GITHUB_SEARCH: { points: 40, windowSeconds: 60 }, // 40 github lookups per min

@@ -18,7 +18,11 @@
     "db:status:prod": "cross-env PRISMA_ENV=production prisma migrate status",
     "db:migrate:deploy:prod": "cross-env PRISMA_ENV=production prisma migrate deploy",
     "db:seed:coupons:dev": "cross-env PRISMA_ENV=development tsx scripts/seed-coupons.ts",
-    "db:seed:coupons:prod": "cross-env PRISMA_ENV=production tsx scripts/seed-coupons.ts"
+    "db:seed:coupons:prod": "cross-env PRISMA_ENV=production tsx scripts/seed-coupons.ts",
+    "db:cleanup:dry:dev": "cross-env PRISMA_ENV=development tsx scripts/reset-test-registrations.ts",
+    "db:cleanup:dev": "cross-env PRISMA_ENV=development tsx scripts/reset-test-registrations.ts --confirm",
+    "db:cleanup:dry:prod": "cross-env PRISMA_ENV=production tsx scripts/reset-test-registrations.ts",
+    "db:cleanup:prod": "cross-env PRISMA_ENV=production tsx scripts/reset-test-registrations.ts --confirm"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1176.0",
