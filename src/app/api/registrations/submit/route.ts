@@ -253,6 +253,8 @@ export async function POST(req: NextRequest) {
       originalFeePaise: baseOriginalFeePaise,
       rawCouponCode: data.couponCode,
       rawReferralCode: data.referralCode,
+      participantEmails: normalizedParticipants.map((p) => p.normalizedEmail),
+      participantPhones: normalizedParticipants.map((p) => p.normalizedPhone),
     });
 
     if (!pricing.ok) {

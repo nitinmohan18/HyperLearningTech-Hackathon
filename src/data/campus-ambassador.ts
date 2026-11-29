@@ -38,8 +38,9 @@ export const campusAmbassadorData = {
         "Teams register and pay directly on hackathon.hyperlearningtech.in/register. Never collect money yourself.",
     },
     {
-      title: "Log Referrals",
-      description: "Submit your referred teams using your private ambassador link.",
+      title: "Automatic Tracking",
+      description:
+        "Every paid team applying through your /register?ref= link or entering your HLTCA code is attributed automatically.",
     },
     {
       title: "Share Real Info",
@@ -66,18 +67,18 @@ export const campusAmbassadorData = {
     },
   ],
   workflowSteps: [
-    { step: "01", title: "Apply", detail: "Fill the short form to apply." },
+    { step: "01", title: "Register", detail: "Fill the short form to join in seconds." },
     {
       step: "02",
-      title: "Get Approved",
-      detail: "We email your HLTCA ID and shareable /register?ref= link.",
+      title: "Instant Link",
+      detail: "Get your active HLTCA referral code and /register?ref= link right away.",
     },
     {
       step: "03",
       title: "Teams Join",
-      detail: "Teams register via your link on our portal and get 10% OFF.",
+      detail: "Teams register via your link on our portal and get 10% OFF (₹200 → ₹180).",
     },
-    { step: "04", title: "Earn Rewards", detail: "We verify payments and pay out commissions." },
+    { step: "04", title: "Earn Rewards", detail: "Payments are verified and rewards are tracked automatically." },
   ],
   faqs: [
     {
@@ -89,6 +90,11 @@ export const campusAmbassadorData = {
       answer: "Yes, it is 100% free.",
     },
     {
+      question: "How quickly do I get my referral link?",
+      answer:
+        "Instantly upon submitting the registration form. Your HLTCA code and personalised /register?ref= link activate immediately and are also sent to your email.",
+    },
+    {
       question: "How do teams register?",
       answer:
         "Teams register and pay directly on our official portal (hackathon.hyperlearningtech.in/register) using your referral link or HLTCA code. Never collect fees yourself.",
@@ -96,15 +102,16 @@ export const campusAmbassadorData = {
     {
       question: "What counts as a valid referral?",
       answer:
-        "One paid, payment-verified team registration attributed to your referral code.",
+        "One paid, payment-verified team registration attributed automatically to your referral code.",
     },
     {
       question: "Is there a minimum target?",
       answer: "No. Every verified paid team counts.",
     },
     {
-      question: "How do I submit referrals?",
-      answer: "Use the private link we email you after approval—no login needed.",
+      question: "Do I need to submit referred teams manually?",
+      answer:
+        "No. Referrals are attributed automatically whenever participants open your personalised link or apply your HLTCA code during checkout.",
     },
   ] satisfies AmbassadorFaq[],
   termsSections: [
@@ -113,7 +120,7 @@ export const campusAmbassadorData = {
       title: "1. Eligibility",
       points: [
         "Open to anyone (18+ preferred).",
-        "We review applications manually and email approved ambassadors their HLTCA ID and shareable registration referral link.",
+        "Ambassador accounts activate immediately upon valid submission; organisers retain the right to deactivate abusive or fraudulent codes.",
       ],
     },
     {

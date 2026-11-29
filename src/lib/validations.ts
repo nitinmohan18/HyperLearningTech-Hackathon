@@ -396,3 +396,31 @@ export const UploadUrlRequestSchema = z.object({
     .max(PROPOSAL_LIMITS.MAX_FILE_BYTES, "File exceeds 5 MB limit")
     .optional(),
 });
+
+export const AmbassadorApplySchema = z
+  .object({
+    fullName: FullNameSchema,
+    email: EmailSchema,
+    whatsapp: PhoneSchema,
+    background: z.enum(["College / University Student", "Other"]),
+    organization: z.preprocess(
+      emptyStringToNull,
+      z.string().trim().min(2, "College / Organization must be at least 2 characters").max(150).optional().nullable()
+    ),
+    consent: z.literal(true, {
+      error: "Please agree to the Campus Ambassador Terms & Privacy Notice",
+    }),
+    idempotencyKey: z.preprocess(
+      emptyStringToNull,
+      z.string().trim().min(8).max(128).optional().nullable()
+    ),
+  })
+  .superRefine((data, ctx) => {
+    if (data.background === "College / University Student" && !data.organization) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["organization"],
+        message: "College / University name is required",
+      });
+    }
+  });

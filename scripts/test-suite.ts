@@ -1836,6 +1836,157 @@ async function main() {
     if (preservedRealRow) {
       await prisma.emailOutbox.delete({ where: { id: preservedRealRow.id } }).catch(() => {});
     }
+
+    // 9. Instant Campus Ambassador Activation, Self-Referral Block, Deactivation & Welcome Email
+    console.log("\n--- 12. Instant Campus Ambassador Activation & Sharing ---");
+    const { createActiveAmbassadorWithWelcomeEmail } = await import("../src/lib/ambassadors");
+    const { processEmailOutbox: runAmbOutbox } = await import("../src/lib/email-outbox");
+
+    const ambStamp = Date.now().toString(36);
+    const ambEmail = `instant.amb.${ambStamp}@example.com`;
+    const ambPhone = `98991${Math.floor(10000 + Math.random() * 89999)}`;
+    const ambIdem = `amb_idem_${ambStamp}`;
+
+    const ambCreate = await createActiveAmbassadorWithWelcomeEmail({
+      fullName: "Neha Kulkarni",
+      email: ambEmail,
+      whatsapp: `+91 ${ambPhone}`,
+      background: "College / University Student",
+      organization: "COEP Technological University",
+      idempotencyKey: ambIdem,
+    });
+    assert(
+      ambCreate.ok &&
+        !ambCreate.alreadyRegistered &&
+        /^HLTCA[A-Z0-9]{4,}$/.test(ambCreate.ambassador.referralCode) &&
+        !ambCreate.ambassador.referralCode.startsWith("HLTCA-APP-") &&
+        ambCreate.ambassador.registrationUrl ===
+          `https://hackathon.hyperlearningtech.in/register?ref=${ambCreate.ambassador.referralCode}`,
+      "Instant ambassador activation creates active HLTCA code and complete /register?ref= URL"
+    );
+    if (ambCreate.ok) {
+      createdAmbassadorIds.push(ambCreate.ambassador.id);
+    }
+
+    // Idempotent retry returns same ambassador without creating a duplicate row
+    const ambRetry = await createActiveAmbassadorWithWelcomeEmail({
+      fullName: "Neha Kulkarni",
+      email: ambEmail,
+      whatsapp: `+91 ${ambPhone}`,
+      background: "College / University Student",
+      organization: "COEP Technological University",
+      idempotencyKey: ambIdem,
+    });
+    assert(
+      ambRetry.ok &&
+        ambRetry.alreadyRegistered &&
+        ambCreate.ok &&
+        ambRetry.ambassador.referralCode === ambCreate.ambassador.referralCode,
+      "Idempotent ambassador submission returns existing active referral code"
+    );
+
+    // Duplicate email without matching idempotency key is rejected cleanly with 409
+    const ambDupEmail = await createActiveAmbassadorWithWelcomeEmail({
+      fullName: "Duplicate Neha",
+      email: ambEmail.toUpperCase(),
+      whatsapp: "9899200001",
+      background: "Other",
+      organization: null,
+      idempotencyKey: `amb_dup_${ambStamp}`,
+    });
+    assert(
+      !ambDupEmail.ok &&
+        ambDupEmail.status === 409 &&
+        ambDupEmail.field === "email" &&
+        (!ambCreate.ok || !ambDupEmail.error.includes(ambCreate.ambassador.referralCode)),
+      "Duplicate ambassador email fails with 409 and never leaks existing referral code"
+    );
+
+    // Newly generated code is immediately valid -> ₹180 & payment-qr-180.png, and pairs cleanly with SIRT-20
+    if (ambCreate.ok) {
+      const immediateRefCheck = await validateAmbassadorReferralCode(ambCreate.ambassador.referralCode);
+      assert(
+        immediateRefCheck.valid &&
+          immediateRefCheck.finalPayablePaise === 18000 &&
+          immediateRefCheck.qrPath === "/images/payment-qr-180.png",
+        "Instant ambassador referral code immediately grants 10% OFF (₹180) & payment-qr-180.png"
+      );
+
+      const sirtWithInstantAmb = await resolveRegistrationPricing({
+        originalFeePaise: 20000,
+        rawCouponCode: "SIRT-20",
+        rawReferralCode: ambCreate.ambassador.referralCode,
+        participantEmails: [`team.member.${ambStamp}@example.com`],
+        participantPhones: ["+919800112233"],
+      });
+      assert(
+        sirtWithInstantAmb.ok &&
+          sirtWithInstantAmb.finalPayablePaise === 16000 &&
+          sirtWithInstantAmb.discountSource === "COUPON" &&
+          sirtWithInstantAmb.ambassador?.id === ambCreate.ambassador.id &&
+          sirtWithInstantAmb.qrPath === "/images/payment-qr-160.png",
+        "SIRT-20 priority keeps ₹160 while preserving instant ambassador attribution"
+      );
+
+      // Self-referral blocked by email and by phone
+      const selfRefByEmail = await resolveRegistrationPricing({
+        originalFeePaise: 20000,
+        rawReferralCode: ambCreate.ambassador.referralCode,
+        participantEmails: [ambEmail],
+        participantPhones: ["+919800112234"],
+      });
+      const selfRefByPhone = await resolveRegistrationPricing({
+        originalFeePaise: 20000,
+        rawReferralCode: ambCreate.ambassador.referralCode,
+        participantEmails: [`other.${ambStamp}@example.com`],
+        participantPhones: [`+91${ambPhone}`],
+      });
+      assert(
+        !selfRefByEmail.ok &&
+          selfRefByEmail.field === "referralCode" &&
+          !selfRefByPhone.ok &&
+          selfRefByPhone.field === "referralCode",
+        "Self-referral abuse is blocked for matching ambassador email or WhatsApp number"
+      );
+
+      // Welcome email queued & processed safely via EmailOutbox
+      const queuedWelcome = await prisma.emailOutbox.findFirst({
+        where: { recipient: ambEmail, emailType: "AMBASSADOR_WELCOME" },
+      });
+      assert(
+        queuedWelcome !== null && queuedWelcome.registrationId === null,
+        "Ambassador confirmation email queued in EmailOutbox with nullable registrationId"
+      );
+      const prevMock = process.env.MOCK_EMAIL_DELIVERY;
+      try {
+        process.env.MOCK_EMAIL_DELIVERY = "true";
+        await runAmbOutbox();
+      } finally {
+        if (prevMock !== undefined) process.env.MOCK_EMAIL_DELIVERY = prevMock;
+        else delete process.env.MOCK_EMAIL_DELIVERY;
+      }
+      const sentWelcome = queuedWelcome
+        ? await prisma.emailOutbox.findUnique({ where: { id: queuedWelcome.id } })
+        : null;
+      assert(
+        sentWelcome?.status === "SENT",
+        "Ambassador welcome email delivers cleanly through EmailOutbox"
+      );
+      if (queuedWelcome) {
+        await prisma.emailOutbox.delete({ where: { id: queuedWelcome.id } }).catch(() => {});
+      }
+
+      // Admin deactivation revokes referral eligibility immediately
+      await prisma.ambassador.update({
+        where: { id: ambCreate.ambassador.id },
+        data: { isActive: false },
+      });
+      const deactivatedRefCheck = await validateAmbassadorReferralCode(ambCreate.ambassador.referralCode);
+      assert(
+        !deactivatedRefCheck.valid && deactivatedRefCheck.status === 404,
+        "Admin deactivation revokes referral code eligibility immediately"
+      );
+    }
   } finally {
     for (const rid of createdRegIds) {
       await prisma.ambassadorCommission.deleteMany({ where: { registrationId: rid } }).catch(() => {});

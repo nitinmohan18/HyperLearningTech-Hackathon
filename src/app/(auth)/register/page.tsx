@@ -559,17 +559,28 @@ export default function RegisterPage() {
       couponState.status === "applied" && !clearedDependent
         ? couponState.finalPayablePaise
         : 20000;
+    const nextFormData = {
+      ...formData,
+      referralCode: "",
+      ...(clearedDependent ? { couponCode: "" } : {}),
+    };
     setReferralState({ status: "idle" });
     setQrLoadError(null);
     setShowReferralInput(false);
-    setFormData((prev) => ({ ...prev, referralCode: "" }));
+    setFormData(nextFormData);
     setFieldErrors((prev) => {
-      if (!prev.referralCode) return prev;
+      if (!prev.referralCode && !clearedDependent) return prev;
       const next = { ...prev };
       delete next.referralCode;
       return next;
     });
     handlePayableTransition(prevPayable, nextPayable);
+    if (step === 5) {
+      void runPrePaymentPreflight(nextFormData, {
+        referralOverride: null,
+        ...(clearedDependent ? { couponOverride: null } : {}),
+      });
+    }
   };
 
   const applyCouponWithServer = async (
@@ -666,11 +677,12 @@ export default function RegisterPage() {
     const prevPayable = activePayablePaiseRef.current;
     const nextPayable =
       referralState.status === "valid" ? referralState.finalPayablePaise : 20000;
+    const nextFormData = { ...formData, couponCode: "" };
     setCouponInput("");
     setCouponState({ status: "idle" });
     setQrLoadError(null);
     setShowCouponInput(false);
-    setFormData((prev) => ({ ...prev, couponCode: "" }));
+    setFormData(nextFormData);
     setFieldErrors((prev) => {
       if (!prev.couponCode) return prev;
       const next = { ...prev };
@@ -678,6 +690,9 @@ export default function RegisterPage() {
       return next;
     });
     handlePayableTransition(prevPayable, nextPayable);
+    if (step === 5) {
+      void runPrePaymentPreflight(nextFormData, { couponOverride: null });
+    }
   };
 
   // Load active draft from IndexedDB and query-param referral code (?ref=...) on mount
@@ -737,7 +752,12 @@ export default function RegisterPage() {
           } else if (effectiveRef) {
             setFormData((prev) => ({ ...prev, referralCode: effectiveRef }));
           }
-          if (d.step && d.step >= 1 && d.step <= 5) setStep(d.step);
+          // Opening a referral URL (?ref=...) always lands directly on Step 1 while keeping saved draft fields
+          if (refFromQuery) {
+            setStep(1);
+          } else if (d.step && d.step >= 1 && d.step <= 5) {
+            setStep(d.step);
+          }
 
           if (d.proposalFile?.blob) {
             const reconstructed = new File(
@@ -776,7 +796,7 @@ export default function RegisterPage() {
             });
           }
 
-          if (d.step === 5) {
+          if (d.step === 5 && !refFromQuery) {
             await runPrePaymentPreflight(restoredFormData, {
               couponOverride: draftCoupon || null,
               referralOverride: effectiveRef || null,
@@ -1525,6 +1545,32 @@ export default function RegisterPage() {
           setGeneralError(errMsg);
         }
         return false;
+      }
+
+      if (data?.warnings?.referralCode) {
+        setShowReferralInput(true);
+        setReferralState({
+          status: "invalid",
+          code: referralToUse || "",
+          message: data.warnings.referralCode,
+        });
+        setFieldErrors((prev) => ({
+          ...prev,
+          referralCode: data.warnings.referralCode,
+        }));
+      }
+      if (data?.warnings?.couponCode) {
+        setShowCouponInput(true);
+        setCouponState({
+          status: "invalid",
+          code: couponToUse || "",
+          message: data.warnings.couponCode,
+        });
+        setFormData((prev) => ({ ...prev, couponCode: "" }));
+        setFieldErrors((prev) => ({
+          ...prev,
+          couponCode: data.warnings.couponCode,
+        }));
       }
 
       setPreflightState({ status: "verified", signature });
@@ -2803,6 +2849,20 @@ export default function RegisterPage() {
                         </button>
                       </div>
                       <FieldError id="referralCode" message={fieldErrors.referralCode} />
+                      {(referralState.status === "invalid" || formData.referralCode.trim().length > 0) && (
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <span className="text-[11px] text-[#9e8e7c]">
+                            Optional — continue at {couponState.status === "applied" ? couponState.finalPayableFormatted : "₹200"} without a referral.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleRemoveReferral}
+                            className="text-xs text-[#c89f6d] hover:text-red-300 underline underline-offset-4 shrink-0 transition-colors"
+                          >
+                            Clear Code
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -2902,6 +2962,17 @@ export default function RegisterPage() {
                         </button>
                       </div>
                       <FieldError id="couponCode" message={fieldErrors.couponCode} />
+                      {(couponState.status === "invalid" || couponInput.trim().length > 0) && (
+                        <div className="flex items-center justify-end pt-0.5">
+                          <button
+                            type="button"
+                            onClick={handleRemoveCoupon}
+                            className="text-xs text-[#c89f6d] hover:text-red-300 underline underline-offset-4 transition-colors"
+                          >
+                            Clear Code
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

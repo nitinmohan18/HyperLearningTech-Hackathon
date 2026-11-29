@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { prisma } from "./prisma";
 import { EVENT_DETAILS } from "./constants";
 import { CouponCodeSchema, ReferralCodeSchema } from "./validations";
+import { isSelfReferralParticipant } from "./ambassadors";
 
 export interface PaymentQrResolution {
   available: boolean;
@@ -247,6 +248,8 @@ export async function validateAmbassadorReferralCode(
         id: string;
         referralCode: string;
         fullName: string;
+        email: string;
+        normalizedWhatsapp: string | null;
         commissionPaise: number;
       };
       originalFeePaise: number;
@@ -275,6 +278,8 @@ export async function validateAmbassadorReferralCode(
       id: true,
       referralCode: true,
       fullName: true,
+      email: true,
+      normalizedWhatsapp: true,
       isActive: true,
       commissionPaise: true,
     },
@@ -308,6 +313,8 @@ export async function validateAmbassadorReferralCode(
       id: ambassador.id,
       referralCode: ambassador.referralCode,
       fullName: ambassador.fullName,
+      email: ambassador.email,
+      normalizedWhatsapp: ambassador.normalizedWhatsapp,
       commissionPaise: ambassador.commissionPaise,
     },
     originalFeePaise,
@@ -324,6 +331,8 @@ export async function resolveRegistrationPricing(params: {
   originalFeePaise: number;
   rawCouponCode?: string | null;
   rawReferralCode?: string | null;
+  participantEmails?: string[];
+  participantPhones?: string[];
 }): Promise<
   | {
       ok: true;
@@ -352,7 +361,13 @@ export async function resolveRegistrationPricing(params: {
       missingQrAsset?: string;
     }
 > {
-  const { originalFeePaise, rawCouponCode, rawReferralCode } = params;
+  const {
+    originalFeePaise,
+    rawCouponCode,
+    rawReferralCode,
+    participantEmails = [],
+    participantPhones = [],
+  } = params;
 
   const hasReferral = Boolean(rawReferralCode && rawReferralCode.trim());
   const hasCoupon = Boolean(rawCouponCode && rawCouponCode.trim());
@@ -376,6 +391,24 @@ export async function resolveRegistrationPricing(params: {
     };
   }
 
+  if (
+    referralCheck?.valid &&
+    (participantEmails.length > 0 || participantPhones.length > 0) &&
+    isSelfReferralParticipant(
+      referralCheck.ambassador,
+      participantEmails,
+      participantPhones
+    )
+  ) {
+    return {
+      ok: false,
+      field: "referralCode",
+      status: 400,
+      error:
+        "Self-referral is not permitted. You cannot apply your own Campus Ambassador referral code to your registration.",
+    };
+  }
+
   if (couponCheck && !couponCheck.valid) {
     return {
       ok: false,
@@ -386,7 +419,14 @@ export async function resolveRegistrationPricing(params: {
     };
   }
 
-  const ambassador = referralCheck?.valid ? referralCheck.ambassador : null;
+  const ambassador = referralCheck?.valid
+    ? {
+        id: referralCheck.ambassador.id,
+        referralCode: referralCheck.ambassador.referralCode,
+        fullName: referralCheck.ambassador.fullName,
+        commissionPaise: referralCheck.ambassador.commissionPaise,
+      }
+    : null;
   const coupon = couponCheck?.valid
     ? {
         id: couponCheck.coupon.id,

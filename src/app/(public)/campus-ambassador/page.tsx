@@ -34,14 +34,8 @@ export default function CampusAmbassadorPage() {
               href="/campus-ambassador/apply"
               className="btn-primary w-full sm:w-auto justify-center"
             >
-              <span>Apply Now</span>
+              <span>Become an Ambassador</span>
               <ArrowRight size={15} />
-            </Link>
-            <Link
-              href="/campus-ambassador/submit-referral"
-              className="btn-secondary w-full sm:w-auto justify-center"
-            >
-              <span>Submit Referral</span>
             </Link>
           </div>
         </header>

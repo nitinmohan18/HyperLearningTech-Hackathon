@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { isUuid } from "@/lib/security";
 import { AdminPaymentVerifySchema } from "@/lib/validations";
 import { processEmailOutbox } from "@/lib/email-outbox";
+import { isSelfReferralParticipant } from "@/lib/ambassadors";
 
 export const dynamic = "force-dynamic";
 
@@ -83,9 +84,16 @@ export async function POST(
         },
       });
 
-      // Record ambassador commission ONLY upon payment verification (never before)
+      // Record ambassador commission ONLY upon payment verification (never before) and block self-referrals
       const ambassador = payment.registration.ambassador;
-      if (ambassador && ambassador.isActive && payment.registration.referralCode) {
+      const isSelfRef =
+        ambassador &&
+        isSelfReferralParticipant(
+          ambassador,
+          payment.registration.participants.map((p) => p.normalizedEmail),
+          payment.registration.participants.map((p) => p.normalizedPhone)
+        );
+      if (ambassador && ambassador.isActive && payment.registration.referralCode && !isSelfRef) {
         const envCommission = Number(process.env.AMBASSADOR_COMMISSION_PAISE || 0);
         const amountPaise =
           ambassador.commissionPaise > 0

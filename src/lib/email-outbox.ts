@@ -378,6 +378,101 @@ Please review competition rules at https://hackathon.hyperlearningtech.in/rules
 }
 
 /**
+ * Email D: Instant Campus Ambassador Activation Confirmation
+ */
+export function renderAmbassadorWelcomeHtml(payload: {
+  ambassadorName: string;
+  referralCode: string;
+  registrationUrl: string;
+}): { subject: string; html: string; text: string } {
+  const safeName = escapeHtml(payload.ambassadorName);
+  const safeCode = escapeHtml(payload.referralCode);
+  const safeUrl = escapeHtml(payload.registrationUrl);
+  const subject = `You're Officially a Campus Ambassador! [${payload.referralCode}] — ${EVENT_DETAILS.name}`;
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0c0907; color: #f0eae1; margin: 0; padding: 24px;">
+        <div style="background: #140e0a; border: 1px solid #c89f6d44; border-radius: 12px; max-width: 600px; margin: 0 auto; padding: 32px;">
+          <div style="text-align: center; border-bottom: 1px solid #c89f6d22; padding-bottom: 20px;">
+            <p style="font-family: monospace; color: #c89f6d; font-size: 11px; letter-spacing: 0.2em; margin: 0 0 8px 0;">CAMPUS AMBASSADOR PROGRAM</p>
+            <h1 style="font-size: 24px; margin: 0; color: #f0eae1; font-weight: 500;">You're Officially a Campus Ambassador!</h1>
+          </div>
+
+          <div style="margin-top: 24px; font-size: 15px; line-height: 1.65;">
+            <p>Hello <strong>${safeName}</strong>,</p>
+            <p>Your Campus Ambassador profile and personalised referral link are now <strong>active</strong> for ${escapeHtml(EVENT_DETAILS.name)} (${escapeHtml(EVENT_DETAILS.dates)}). Participants who register using your link or referral code receive an instant <strong>10% OFF</strong> (₹200 → ₹180).</p>
+
+            <div style="background: #1c140d; border: 1px solid #c89f6d33; border-radius: 8px; padding: 18px; margin: 20px 0;">
+              <table style="width: 100%; font-size: 14px; border-collapse: collapse;">
+                <tr>
+                  <td style="padding: 6px 0; color: #9e8e7c;">Referral Code:</td>
+                  <td style="padding: 6px 0; font-family: monospace; font-weight: bold; color: #ffd89b;">${safeCode}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 0; color: #9e8e7c;">Participant Benefit:</td>
+                  <td style="padding: 6px 0; color: #4ade80;">Instant 10% OFF (₹200 → ₹180)</td>
+                </tr>
+              </table>
+              <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #c89f6d22;">
+                <p style="margin: 0 0 6px 0; font-size: 12px; color: #9e8e7c;">Your Personalised Registration Link:</p>
+                <a href="${safeUrl}" style="color: #ffd89b; font-family: monospace; font-size: 13px; word-break: break-all;">${safeUrl}</a>
+              </div>
+            </div>
+
+            <div style="text-align: center; margin: 24px 0;">
+              <a href="${safeUrl}" style="background: #c89f6d; color: #0c0907; padding: 12px 24px; text-decoration: none; font-weight: bold; border-radius: 6px; display: inline-block;">Open Your Referral Link</a>
+            </div>
+
+            <h3 style="color: #dfc4a2; font-size: 15px; margin-bottom: 8px;">How to Share Your Link</h3>
+            <ul style="font-size: 13.5px; color: #cfc6ba; padding-left: 18px; margin-top: 0; line-height: 1.7;">
+              <li>Share your registration URL directly in college WhatsApp, Telegram, Discord, and LinkedIn communities.</li>
+              <li>On Instagram, paste your link in your bio, Story link sticker, or DMs with your referral code <strong>${safeCode}</strong>.</li>
+              <li>Attribution and referral discounts are tracked automatically when teams apply via your link or enter your code during checkout.</li>
+            </ul>
+
+            <h3 style="color: #dfc4a2; font-size: 15px; margin-bottom: 8px;">Program Guidelines</h3>
+            <ul style="font-size: 13.5px; color: #9e8e7c; padding-left: 18px; margin-top: 0; line-height: 1.7;">
+              <li>Never collect registration fees personally; all payments happen exclusively on hackathon.hyperlearningtech.in/register.</li>
+              <li>Only verified, paid registrations using your link or referral code qualify for ambassador rewards (self-referrals are excluded).</li>
+              <li>Keep promotional outreach honest and respectful; spam or misuse may result in code deactivation.</li>
+            </ul>
+          </div>
+
+          <div style="margin-top: 28px; padding-top: 18px; border-top: 1px solid #c89f6d22; font-size: 12px; color: #8e7a68; text-align: center;">
+            HyperLearningTech Winter Hackathon '26 · Questions? Email admin@hyperlearningtech.in
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+
+  const text = `
+You're Officially a Campus Ambassador! — ${EVENT_DETAILS.name}
+
+Hello ${payload.ambassadorName},
+
+Your personalised referral code and registration link are active. Participants using your link get an instant 10% OFF (₹200 -> ₹180).
+
+Active Referral Code: ${payload.referralCode}
+Personalised Registration URL: ${payload.registrationUrl}
+
+Sharing Tips:
+- Post your personalised registration URL directly in WhatsApp, Telegram, LinkedIn, X, and campus groups.
+- For Instagram, add your URL to your Story link sticker, bio, or DMs along with code ${payload.referralCode}.
+- Referrals are attributed automatically when teams register via your link—no manual referral claim submission needed.
+
+Program Guidelines:
+- Never collect fees personally; all registrations and payments happen solely on hackathon.hyperlearningtech.in/register.
+- Commissions are recorded only after payment verification (self-referrals are not eligible).
+- Honest outreach only; abuse or spam may lead to code deactivation.
+  `.trim();
+
+  return { subject, html, text };
+}
+
+/**
  * Send a direct email via Resend without writing to outbox (for diagnostic tests).
  */
 export async function sendDirectEmail(options: {
@@ -413,7 +508,11 @@ export async function sendDirectEmail(options: {
 }
 
 function isParticipantPriorityEmail(emailType: string): boolean {
-  return emailType === "PARTICIPANT_ACK" || emailType === "SPOT_CONFIRMED";
+  return (
+    emailType === "PARTICIPANT_ACK" ||
+    emailType === "SPOT_CONFIRMED" ||
+    emailType === "AMBASSADOR_WELCOME"
+  );
 }
 
 function getQuotaResetWindows(now: Date): {
@@ -600,6 +699,8 @@ export async function processEmailOutbox(registrationId?: string): Promise<{
         emailContent = renderOwnerNotificationHtml(payload);
       } else if (item.emailType === "SPOT_CONFIRMED") {
         emailContent = renderSpotConfirmedHtml(payload);
+      } else if (item.emailType === "AMBASSADOR_WELCOME") {
+        emailContent = renderAmbassadorWelcomeHtml(payload);
       } else {
         throw new Error(`Unknown email type: ${item.emailType}`);
       }

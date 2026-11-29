@@ -13,10 +13,16 @@ import {
   RegistrationAvailabilitySchema,
   RegistrationPreflightSchema,
   RegistrationSubmitSchema,
+  AmbassadorApplySchema,
   CouponCodeSchema,
   ReferralCodeSchema,
 } from "../src/lib/validations";
 import { verifySameOriginRequest } from "../src/lib/registration-checks";
+import {
+  generateAmbassadorReferralCode,
+  buildAmbassadorRegistrationUrl,
+  isSelfReferralParticipant,
+} from "../src/lib/ambassadors";
 import {
   classifyRegistrationsForCleanup,
   isRealSentQuotaEmail,
@@ -25,6 +31,7 @@ import {
   renderParticipantAckHtml,
   renderOwnerNotificationHtml,
   renderSpotConfirmedHtml,
+  renderAmbassadorWelcomeHtml,
   getOrganizerEmails,
 } from "../src/lib/email-outbox";
 import { searchGithubUsers, verifyGithubUserExists } from "../src/lib/github";
@@ -1004,6 +1011,87 @@ async function runSecurityTests() {
         !isRealSentQuotaEmail({ id: "e2", status: "SENT", emailType: "PARTICIPANT_ACK", providerMessageId: "mock_12345" }) &&
         !isRealSentQuotaEmail({ id: "e3", status: "PENDING", emailType: "OWNER_NOTICE", providerMessageId: null }),
       "Cleanup quota guard preserves real SENT Resend records while targeting mock/unsent test email jobs"
+    );
+  }
+
+  // SECTION 14: Instant Campus Ambassador Activation Security & Templates
+  console.log("\nSection 14: Instant Campus Ambassador Activation Security & Templates");
+  {
+    const codes = Array.from({ length: 10 }, () => generateAmbassadorReferralCode());
+    assert(
+      codes.every(
+        (c) =>
+          /^HLTCA[A-Z0-9]{4,}$/.test(c) &&
+          !c.startsWith("HLTCA-APP-") &&
+          ReferralCodeSchema.safeParse(c).success
+      ),
+      "generateAmbassadorReferralCode produces valid HLTCA referral codes (never HLTCA-APP-*)"
+    );
+
+    const shareUrl = buildAmbassadorRegistrationUrl(codes[0]);
+    assert(
+      shareUrl.startsWith("https://hackathon.hyperlearningtech.in/register?ref="),
+      "buildAmbassadorRegistrationUrl formats personalised participant registration URL cleanly"
+    );
+
+    assert(
+      AmbassadorApplySchema.safeParse({
+        fullName: "Neha Kulkarni",
+        email: "neha@example.com",
+        whatsapp: "+91 98765 43210",
+        background: "College / University Student",
+        organization: "COEP Pune",
+        consent: true,
+      }).success &&
+        !AmbassadorApplySchema.safeParse({
+          fullName: "Neha Kulkarni",
+          email: "neha@example.com",
+          whatsapp: "+91 98765 43210",
+          background: "College / University Student",
+          organization: "",
+          consent: true,
+        }).success &&
+        AmbassadorApplySchema.safeParse({
+          fullName: "Neha Kulkarni",
+          email: "neha@example.com",
+          whatsapp: "9876543210",
+          background: "Other",
+          organization: "",
+          consent: true,
+        }).success,
+      "AmbassadorApplySchema enforces organization for students and allows optional organization for Other"
+    );
+
+    assert(
+      isSelfReferralParticipant(
+        { email: "amb@example.com", normalizedWhatsapp: "+919876543210" },
+        ["AMB@example.com"],
+        ["+919999999999"]
+      ) &&
+        isSelfReferralParticipant(
+          { email: "amb@example.com", normalizedWhatsapp: "+919876543210" },
+          ["other@example.com"],
+          ["9876543210"]
+        ) &&
+        !isSelfReferralParticipant(
+          { email: "amb@example.com", normalizedWhatsapp: "+919876543210" },
+          ["participant@example.com"],
+          ["+919811111111"]
+        ),
+      "isSelfReferralParticipant detects email and normalized WhatsApp self-referrals accurately"
+    );
+
+    const xssPayload = '<script>alert("xss")</script>';
+    const welcomeMail = renderAmbassadorWelcomeHtml({
+      ambassadorName: xssPayload,
+      referralCode: "HLTCA7K9M",
+      registrationUrl: "https://hackathon.hyperlearningtech.in/register?ref=HLTCA7K9M",
+    });
+    assert(
+      !welcomeMail.html.includes("<script>") &&
+        welcomeMail.html.includes("HLTCA7K9M") &&
+        welcomeMail.html.includes("https://hackathon.hyperlearningtech.in/register?ref=HLTCA7K9M"),
+      "renderAmbassadorWelcomeHtml escapes XSS payloads and embeds active referral code & registration URL"
     );
   }
 

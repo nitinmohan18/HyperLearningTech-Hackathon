@@ -38,6 +38,7 @@ export const RATE_LIMITS = {
   GITHUB_SEARCH: { points: 40, windowSeconds: 60 }, // 40 github lookups per min
   COUPON_VALIDATE: { points: 20, windowSeconds: 60 }, // 20 coupon validations per min
   REFERRAL_VALIDATE: { points: 20, windowSeconds: 60 }, // 20 referral validations per min
+  AMBASSADOR_APPLY: { points: 5, windowSeconds: 10 * 60 }, // 5 instant ambassador registrations per 10 min
 } as const;
 
 export const EMAIL_QUOTA = {

@@ -96,14 +96,56 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 3. Revalidate referral/coupon eligibility & server-authoritative pricing
+    // 3. Revalidate referral/coupon eligibility & server-authoritative pricing.
+    // An invalid optional referral or coupon must NEVER lock the participant out of ₹200 checkout;
+    // return the recalculated safe pricing alongside code warnings when optional codes fail.
     const baseOriginalFeePaise =
       data.type === "SOLO" ? EVENT_DETAILS.soloFeePaise : EVENT_DETAILS.squadFeePaise;
-    const pricing = await resolveRegistrationPricing({
+    const participantEmails = normalizedParticipants.map((p) => p.normalizedEmail);
+    const participantPhones = normalizedParticipants.map((p) => p.normalizedPhone);
+
+    const warnings: Partial<Record<"referralCode" | "couponCode", string>> = {};
+    let candidateReferral = data.referralCode ?? null;
+    let candidateCoupon = data.couponCode ?? null;
+
+    let pricing = await resolveRegistrationPricing({
       originalFeePaise: baseOriginalFeePaise,
-      rawCouponCode: data.couponCode,
-      rawReferralCode: data.referralCode,
+      rawCouponCode: candidateCoupon,
+      rawReferralCode: candidateReferral,
+      participantEmails,
+      participantPhones,
     });
+
+    if (!pricing.ok) {
+      warnings[pricing.field] = pricing.error;
+      if (pricing.field === "referralCode") {
+        candidateReferral = null;
+      } else {
+        candidateCoupon = null;
+      }
+
+      pricing = await resolveRegistrationPricing({
+        originalFeePaise: baseOriginalFeePaise,
+        rawCouponCode: candidateCoupon,
+        rawReferralCode: candidateReferral,
+        participantEmails,
+        participantPhones,
+      });
+
+      if (!pricing.ok) {
+        warnings[pricing.field] = pricing.error;
+        if (pricing.field === "referralCode") {
+          candidateReferral = null;
+        } else {
+          candidateCoupon = null;
+        }
+        pricing = await resolveRegistrationPricing({
+          originalFeePaise: baseOriginalFeePaise,
+          rawCouponCode: null,
+          rawReferralCode: null,
+        });
+      }
+    }
 
     if (!pricing.ok) {
       return NextResponse.json(
@@ -120,6 +162,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         valid: true,
+        warnings,
         pricing: {
           originalFeePaise: pricing.originalFeePaise,
           discountPaise: pricing.discountPaise,
