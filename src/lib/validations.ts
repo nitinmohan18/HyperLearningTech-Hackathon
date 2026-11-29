@@ -209,33 +209,18 @@ export const ParticipantInputSchema = z.object({
   sortOrder: z.number().int().min(0).max(4).default(0),
 });
 
-export const RegistrationSubmitSchema = z.object({
-  type: z.enum(["SOLO", "SQUAD"]),
-  teamName: TeamNameSchema,
-  projectTitle: z.preprocess(emptyStringToNull, ProjectTitleSchema.optional().nullable()),
-  techStack: z.preprocess(emptyStringToNull, TechStackSchema.optional().nullable()),
-  problemStatement: z.preprocess(emptyStringToNull, ProblemStatementSchema.optional().nullable()),
-  existingCodeDisclosure: z.preprocess(emptyStringToNull, DisclosureSchema.optional().nullable()),
-  aiUsageDisclosure: z.preprocess(emptyStringToNull, DisclosureSchema.optional().nullable()),
-  couponCode: z.preprocess(emptyStringToNull, CouponCodeSchema.optional().nullable()),
-  referralCode: z.preprocess(emptyStringToNull, ReferralCodeSchema.optional().nullable()),
-  transactionReference: TransactionReferenceSchema,
-  consentAccepted: z.literal(true, {
-    error: "Please accept the integrity and consent declaration",
-  }),
-  proposalFileId: z.string().uuid().optional().nullable(),
-  proposal: z.object({
-    storageKey: z
-      .string()
-      .trim()
-      .regex(/^proposals\/uploads\/[a-f0-9]{32,64}\.(pdf|pptx)$/i, "Invalid proposal storage key format"),
-    originalName: z.string().trim().min(1).max(255),
-  }).optional().nullable(),
-  turnstileToken: z.preprocess(emptyStringToNull, z.string().trim().max(2048).optional().nullable()),
-  idempotencyKey: z.string().trim().min(8).max(128).optional().nullable(),
-  participants: z.array(ParticipantInputSchema),
-}).superRefine((data, ctx) => {
-  // Validate team name for both Solo and Squad entries
+function validateTeamAndParticipants(
+  data: {
+    type: "SOLO" | "SQUAD";
+    teamName: string;
+    participants: Array<{
+      email: string;
+      phone: string;
+      githubUsername?: string | null;
+    }>;
+  },
+  ctx: z.RefinementCtx
+) {
   if (!data.teamName || data.teamName.trim().length < 2) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -252,14 +237,12 @@ export const RegistrationSubmitSchema = z.object({
         message: "Registration must have at least 1 participant",
       });
     }
-  } else {
-    if (data.participants.length < 1 || data.participants.length > 4) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["participants"],
-        message: "Squad registration must have between 1 and 4 participants",
-      });
-    }
+  } else if (data.participants.length < 1 || data.participants.length > 4) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["participants"],
+      message: "Squad registration must have between 1 and 4 participants",
+    });
   }
 
   // Check intra-registration duplicates & leader GitHub requirement
@@ -270,7 +253,8 @@ export const RegistrationSubmitSchema = z.object({
   data.participants.forEach((p, idx) => {
     const normEmail = normalizeEmail(p.email);
     const normPhone = normalizePhone(p.phone);
-    const hasGithub = typeof p.githubUsername === "string" && p.githubUsername.trim().length > 0;
+    const hasGithub =
+      typeof p.githubUsername === "string" && p.githubUsername.trim().length > 0;
 
     if (idx === 0 && !hasGithub) {
       ctx.addIssue({
@@ -310,7 +294,56 @@ export const RegistrationSubmitSchema = z.object({
       githubs.add(normGithub);
     }
   });
-});
+}
+
+export const RegistrationAvailabilitySchema = z
+  .object({
+    email: z.preprocess(emptyStringToNull, z.string().trim().max(254).optional().nullable()),
+    phone: z.preprocess(emptyStringToNull, z.string().trim().max(24).optional().nullable()),
+    githubUsername: z.preprocess(emptyStringToNull, z.string().trim().max(42).optional().nullable()),
+    transactionReference: z.preprocess(emptyStringToNull, z.string().trim().max(45).optional().nullable()),
+  })
+  .refine(
+    (d) => Boolean(d.email || d.phone || d.githubUsername || d.transactionReference),
+    "At least one identifier is required for availability checking"
+  );
+
+export const RegistrationPreflightSchema = z
+  .object({
+    type: z.enum(["SOLO", "SQUAD"]),
+    teamName: TeamNameSchema,
+    couponCode: z.preprocess(emptyStringToNull, CouponCodeSchema.optional().nullable()),
+    referralCode: z.preprocess(emptyStringToNull, ReferralCodeSchema.optional().nullable()),
+    participants: z.array(ParticipantInputSchema),
+  })
+  .superRefine(validateTeamAndParticipants);
+
+export const RegistrationSubmitSchema = z.object({
+  type: z.enum(["SOLO", "SQUAD"]),
+  teamName: TeamNameSchema,
+  projectTitle: z.preprocess(emptyStringToNull, ProjectTitleSchema.optional().nullable()),
+  techStack: z.preprocess(emptyStringToNull, TechStackSchema.optional().nullable()),
+  problemStatement: z.preprocess(emptyStringToNull, ProblemStatementSchema.optional().nullable()),
+  existingCodeDisclosure: z.preprocess(emptyStringToNull, DisclosureSchema.optional().nullable()),
+  aiUsageDisclosure: z.preprocess(emptyStringToNull, DisclosureSchema.optional().nullable()),
+  couponCode: z.preprocess(emptyStringToNull, CouponCodeSchema.optional().nullable()),
+  referralCode: z.preprocess(emptyStringToNull, ReferralCodeSchema.optional().nullable()),
+  transactionReference: TransactionReferenceSchema,
+  consentAccepted: z.literal(true, {
+    error: "Please accept the integrity and consent declaration",
+  }),
+  proposalFileId: z.string().uuid().optional().nullable(),
+  proposal: z.object({
+    storageKey: z
+      .string()
+      .trim()
+      .regex(/^proposals\/uploads\/[a-f0-9]{32,64}\.(pdf|pptx)$/i, "Invalid proposal storage key format"),
+    originalName: z.string().trim().min(1).max(255),
+  }).optional().nullable(),
+  turnstileToken: z.preprocess(emptyStringToNull, z.string().trim().max(2048).optional().nullable()),
+  idempotencyKey: z.string().trim().min(8).max(128).optional().nullable(),
+  participants: z.array(ParticipantInputSchema),
+}).superRefine(validateTeamAndParticipants);
 
 export const DraftSaveSchema = z.object({
   type: z.enum(["SOLO", "SQUAD"]).optional(),

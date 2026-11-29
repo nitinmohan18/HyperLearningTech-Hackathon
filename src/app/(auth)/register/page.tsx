@@ -212,6 +212,52 @@ function uploadFileWithProgress(
   });
 }
 
+type AvailabilityFieldKind =
+  | "email"
+  | "phone"
+  | "githubUsername"
+  | "transactionReference";
+
+const AVAILABILITY_FIELD_KIND: Partial<Record<FieldKey, AvailabilityFieldKind>> = {
+  email: "email",
+  phone: "phone",
+  github: "githubUsername",
+  member2Email: "email",
+  member2Phone: "phone",
+  member2Github: "githubUsername",
+  member3Email: "email",
+  member3Phone: "phone",
+  member3Github: "githubUsername",
+  member4Email: "email",
+  member4Phone: "phone",
+  member4Github: "githubUsername",
+  transactionReference: "transactionReference",
+};
+
+type AvailabilityState =
+  | { status: "checking"; normalizedValue: string }
+  | { status: "available"; normalizedValue: string }
+  | { status: "taken"; normalizedValue: string; message: string }
+  | { status: "error"; normalizedValue: string };
+
+type PreflightState =
+  | { status: "idle" }
+  | { status: "checking" }
+  | { status: "verified"; signature: string }
+  | { status: "blocked"; message: string };
+
+const AVAILABILITY_CACHE_TTL_MS = 90_000;
+
+function getNormalizedAvailabilityValue(
+  kind: AvailabilityFieldKind,
+  rawValue: string
+): string {
+  if (kind === "email") return normalizeEmail(rawValue);
+  if (kind === "phone") return normalizePhone(rawValue);
+  if (kind === "githubUsername") return normalizeGithub(rawValue);
+  return rawValue.trim().toUpperCase();
+}
+
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
@@ -219,6 +265,33 @@ function FieldError({ id, message }: { id: string; message?: string }) {
       {message}
     </p>
   );
+}
+
+function FieldAvailabilityHint({
+  state,
+  hasError,
+  availableText = "Available",
+}: {
+  state?: AvailabilityState;
+  hasError?: boolean;
+  availableText?: string;
+}) {
+  if (hasError || !state) return null;
+  if (state.status === "checking") {
+    return (
+      <p className="mt-1 flex items-center gap-1 text-[11px] text-[#9e8e7c]">
+        <Loader2 size={11} className="animate-spin" /> Checking availability...
+      </p>
+    );
+  }
+  if (state.status === "available") {
+    return (
+      <p className="mt-1 flex items-center gap-1 text-[11px] text-emerald-400/90">
+        <Check size={11} /> {availableText}
+      </p>
+    );
+  }
+  return null;
 }
 
 export default function RegisterPage() {
@@ -234,12 +307,28 @@ export default function RegisterPage() {
 
   const [loadingDraft, setLoadingDraft] = useState(true);
   const [savingDraft, setSavingDraft] = useState(false);
+  const [advancingStep, setAdvancingStep] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [availabilityStates, setAvailabilityStates] = useState<
+    Partial<Record<FieldKey, AvailabilityState>>
+  >({});
+  const [preflightState, setPreflightState] = useState<PreflightState>({
+    status: "idle",
+  });
   const [githubStates, setGithubStates] = useState<
     Partial<Record<GithubFieldKey, GithubVerificationState>>
   >({});
+
+  const availabilityCacheRef = useRef<
+    Map<string, { available: boolean; message?: string; expiresAt: number }>
+  >(new Map());
+  const availabilityTimersRef = useRef<Partial<Record<FieldKey, number>>>({});
+  const availabilityAbortRefs = useRef<Partial<Record<FieldKey, AbortController>>>({});
+  const availabilityReqIdRefs = useRef<Partial<Record<FieldKey, number>>>({});
+  const availabilityLatestRef = useRef(availabilityStates);
+  availabilityLatestRef.current = availabilityStates;
 
   // Referral & coupon state (Step 5)
   const [referralState, setReferralState] = useState<ReferralValidationState>({
@@ -607,35 +696,44 @@ export default function RegisterPage() {
 
         if (d) {
           setType("Squad");
+          const restoredFormData = {
+            ...formData,
+            ...(d.formData
+              ? {
+                  fullName: d.formData.fullName ?? formData.fullName,
+                  email: d.formData.email ?? formData.email,
+                  phone: extractIndianMobileDigits(d.formData.phone || ""),
+                  college: d.formData.college ?? formData.college,
+                  github: cleanGithubUsername(d.formData.github || ""),
+                  teamName: d.formData.teamName ?? formData.teamName,
+                  teamLeader: d.formData.teamLeader ?? formData.teamLeader,
+                  member2Name: d.formData.member2Name ?? formData.member2Name,
+                  member2Email: d.formData.member2Email ?? formData.member2Email,
+                  member2Phone: extractIndianMobileDigits(d.formData.member2Phone || ""),
+                  member2College: d.formData.member2College ?? formData.member2College,
+                  member2Github: cleanGithubUsername(d.formData.member2Github || ""),
+                  member3Name: d.formData.member3Name ?? formData.member3Name,
+                  member3Email: d.formData.member3Email ?? formData.member3Email,
+                  member3Phone: extractIndianMobileDigits(d.formData.member3Phone || ""),
+                  member3College: d.formData.member3College ?? formData.member3College,
+                  member3Github: cleanGithubUsername(d.formData.member3Github || ""),
+                  member4Name: d.formData.member4Name ?? formData.member4Name,
+                  member4Email: d.formData.member4Email ?? formData.member4Email,
+                  member4Phone: extractIndianMobileDigits(d.formData.member4Phone || ""),
+                  member4College: d.formData.member4College ?? formData.member4College,
+                  member4Github: cleanGithubUsername(d.formData.member4Github || ""),
+                  referralCode: effectiveRef,
+                  couponCode: draftCoupon,
+                  transactionReference:
+                    d.formData.transactionReference ?? formData.transactionReference,
+                }
+              : effectiveRef
+                ? { referralCode: effectiveRef }
+                : {}),
+          };
+
           if (d.formData) {
-            setFormData((prev) => ({
-              ...prev,
-              fullName: d.formData.fullName ?? prev.fullName,
-              email: d.formData.email ?? prev.email,
-              phone: extractIndianMobileDigits(d.formData.phone || ""),
-              college: d.formData.college ?? prev.college,
-              github: cleanGithubUsername(d.formData.github || ""),
-              teamName: d.formData.teamName ?? prev.teamName,
-              teamLeader: d.formData.teamLeader ?? prev.teamLeader,
-              member2Name: d.formData.member2Name ?? prev.member2Name,
-              member2Email: d.formData.member2Email ?? prev.member2Email,
-              member2Phone: extractIndianMobileDigits(d.formData.member2Phone || ""),
-              member2College: d.formData.member2College ?? prev.member2College,
-              member2Github: cleanGithubUsername(d.formData.member2Github || ""),
-              member3Name: d.formData.member3Name ?? prev.member3Name,
-              member3Email: d.formData.member3Email ?? prev.member3Email,
-              member3Phone: extractIndianMobileDigits(d.formData.member3Phone || ""),
-              member3College: d.formData.member3College ?? prev.member3College,
-              member3Github: cleanGithubUsername(d.formData.member3Github || ""),
-              member4Name: d.formData.member4Name ?? prev.member4Name,
-              member4Email: d.formData.member4Email ?? prev.member4Email,
-              member4Phone: extractIndianMobileDigits(d.formData.member4Phone || ""),
-              member4College: d.formData.member4College ?? prev.member4College,
-              member4Github: cleanGithubUsername(d.formData.member4Github || ""),
-              referralCode: effectiveRef,
-              couponCode: draftCoupon,
-              transactionReference: d.formData.transactionReference ?? prev.transactionReference,
-            }));
+            setFormData(restoredFormData);
           } else if (effectiveRef) {
             setFormData((prev) => ({ ...prev, referralCode: effectiveRef }));
           }
@@ -657,6 +755,34 @@ export default function RegisterPage() {
               pageCount: d.proposalFile.pageCount,
             });
           }
+
+          if (effectiveRef) {
+            setShowReferralInput(true);
+          }
+          if (draftCoupon) {
+            setCouponInput(draftCoupon);
+            setShowCouponInput(true);
+          }
+
+          setLoadingDraft(false);
+
+          if (effectiveRef) {
+            await validateReferralWithServer(effectiveRef, { isInitialLoad: true });
+          }
+          if (draftCoupon) {
+            await applyCouponWithServer(draftCoupon, {
+              isInitialLoad: true,
+              referralCodeOverride: effectiveRef || undefined,
+            });
+          }
+
+          if (d.step === 5) {
+            await runPrePaymentPreflight(restoredFormData, {
+              couponOverride: draftCoupon || null,
+              referralOverride: effectiveRef || null,
+            });
+          }
+          return;
         } else if (effectiveRef) {
           setFormData((prev) => ({ ...prev, referralCode: effectiveRef }));
         }
@@ -685,6 +811,15 @@ export default function RegisterPage() {
       }
     }
     loadDraft();
+
+    return () => {
+      for (const timer of Object.values(availabilityTimersRef.current)) {
+        if (timer) window.clearTimeout(timer);
+      }
+      for (const controller of Object.values(availabilityAbortRefs.current)) {
+        controller?.abort();
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -734,7 +869,8 @@ export default function RegisterPage() {
     field: FieldKey,
     data: typeof formData,
     consent: boolean,
-    ghVerifyStates: Partial<Record<GithubFieldKey, GithubVerificationState>>
+    ghVerifyStates: Partial<Record<GithubFieldKey, GithubVerificationState>>,
+    availStates: Partial<Record<FieldKey, AvailabilityState>> = availabilityLatestRef.current
   ): string | undefined => {
     const isMemberActive = (prefix: "member2" | "member3" | "member4") =>
       [
@@ -749,13 +885,31 @@ export default function RegisterPage() {
       return r.success ? undefined : r.error?.issues[0]?.message || "Invalid value";
     };
 
+    const getFormStringValue = (source: typeof formData, key: FieldKey): string =>
+      key in source ? String(source[key as keyof typeof formData] ?? "") : "";
+
+    const checkRemoteAvailabilityError = (targetField: FieldKey): string | undefined => {
+      const kind = AVAILABILITY_FIELD_KIND[targetField];
+      if (!kind) return undefined;
+      const st = availStates[targetField];
+      if (!st || st.status !== "taken") return undefined;
+      const norm = getNormalizedAvailabilityValue(kind, getFormStringValue(data, targetField));
+      return st.normalizedValue === norm ? st.message : undefined;
+    };
+
     switch (field) {
       case "fullName":
         return checkSchema(FullNameSchema, data.fullName);
-      case "email":
-        return checkSchema(EmailSchema, data.email);
-      case "phone":
-        return checkSchema(PhoneSchema, data.phone);
+      case "email": {
+        const fmtErr = checkSchema(EmailSchema, data.email);
+        if (fmtErr) return fmtErr;
+        return checkRemoteAvailabilityError("email");
+      }
+      case "phone": {
+        const fmtErr = checkSchema(PhoneSchema, data.phone);
+        if (fmtErr) return fmtErr;
+        return checkRemoteAvailabilityError("phone");
+      }
       case "college":
         return checkSchema(CollegeSchema, data.college);
       case "github": {
@@ -764,7 +918,7 @@ export default function RegisterPage() {
         if (ghVerifyStates.github?.status === "not_found") {
           return ghVerifyStates.github.message || `GitHub account '@${data.github}' was not found.`;
         }
-        return undefined;
+        return checkRemoteAvailabilityError("github");
       }
       case "teamName":
         return checkSchema(TeamNameSchema, data.teamName);
@@ -780,8 +934,11 @@ export default function RegisterPage() {
       }
       case "couponCode":
         return couponState.status === "invalid" ? couponState.message : undefined;
-      case "transactionReference":
-        return checkSchema(TransactionReferenceSchema, data.transactionReference);
+      case "transactionReference": {
+        const fmtErr = checkSchema(TransactionReferenceSchema, data.transactionReference);
+        if (fmtErr) return fmtErr;
+        return checkRemoteAvailabilityError("transactionReference");
+      }
       case "consentAccepted":
         return consent
           ? undefined
@@ -812,7 +969,7 @@ export default function RegisterPage() {
         if (priorEmails.includes(currentNorm)) {
           return "This email is already entered for another member in your squad.";
         }
-        return undefined;
+        return checkRemoteAvailabilityError(field);
       }
       if (suffix === "Phone") {
         const err = checkSchema(PhoneSchema, data[`${prefix}Phone`]);
@@ -826,7 +983,7 @@ export default function RegisterPage() {
         if (priorPhones.includes(currentNorm)) {
           return "This mobile number is already entered for another member in your squad.";
         }
-        return undefined;
+        return checkRemoteAvailabilityError(field);
       }
       if (suffix === "Github") {
         const ghField = `${prefix}Github` as GithubFieldKey;
@@ -843,7 +1000,7 @@ export default function RegisterPage() {
         if (priorGithubs.includes(currentNorm)) {
           return "This GitHub username is already entered for another member in your squad.";
         }
-        return undefined;
+        return checkRemoteAvailabilityError(field);
       }
     }
 
@@ -907,6 +1064,492 @@ export default function RegisterPage() {
     }, 60);
   };
 
+  const buildParticipantsList = (data = formData) => {
+    const list: Array<{
+      fullName: string;
+      email: string;
+      phone: string;
+      college: string;
+      githubUsername: string | null;
+      role: "LEADER" | "MEMBER";
+      sortOrder: number;
+    }> = [
+      {
+        fullName: data.fullName.trim(),
+        email: data.email.trim(),
+        phone: normalizePhone(data.phone),
+        college: data.college.trim(),
+        githubUsername: cleanGithubUsername(data.github),
+        role: "LEADER",
+        sortOrder: 0,
+      },
+    ];
+
+    const memberConfigs = [
+      { prefix: "member2" as const, sortOrder: 1 },
+      { prefix: "member3" as const, sortOrder: 2 },
+      { prefix: "member4" as const, sortOrder: 3 },
+    ];
+
+    for (const { prefix, sortOrder } of memberConfigs) {
+      const mName = data[`${prefix}Name`].trim();
+      const mEmail = data[`${prefix}Email`].trim();
+      const mPhone = data[`${prefix}Phone`].trim();
+      const mGithub = cleanGithubUsername(data[`${prefix}Github`]);
+      if ([mName, mEmail, mPhone, mGithub].some((v) => v.length > 0)) {
+        list.push({
+          fullName: mName,
+          email: mEmail,
+          phone: normalizePhone(mPhone),
+          college: (data[`${prefix}College`] || data.college).trim(),
+          githubUsername: mGithub || null,
+          role: "MEMBER",
+          sortOrder,
+        });
+      }
+    }
+    return list;
+  };
+
+  const executeAvailabilityCheck = async (
+    field: FieldKey,
+    dataSnapshot: typeof formData
+  ): Promise<{ ok: boolean; aborted?: boolean; message?: string }> => {
+    const kind = AVAILABILITY_FIELD_KIND[field];
+    if (!kind) return { ok: true };
+
+    const rawValue = (
+      field in dataSnapshot
+        ? String(dataSnapshot[field as keyof typeof formData] ?? "")
+        : ""
+    ).trim();
+    if (!rawValue) {
+      availabilityAbortRefs.current[field]?.abort();
+      setAvailabilityStates((prev) => {
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+      return { ok: true };
+    }
+
+    // Validate local syntax and intra-squad duplicates before hitting database
+    const localErr = validateSingleField(
+      field,
+      dataSnapshot,
+      consentAccepted,
+      githubStates,
+      {}
+    );
+    if (localErr) {
+      availabilityAbortRefs.current[field]?.abort();
+      setAvailabilityStates((prev) => {
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+      return { ok: false, message: localErr };
+    }
+
+    const normVal = getNormalizedAvailabilityValue(kind, rawValue);
+    const cacheKey = `${kind}:${normVal}`;
+    const cached = availabilityCacheRef.current.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      const cachedState: AvailabilityState = cached.available
+        ? { status: "available", normalizedValue: normVal }
+        : {
+            status: "taken",
+            normalizedValue: normVal,
+            message: cached.message || "Already registered for this hackathon.",
+          };
+      setAvailabilityStates((prev) => ({ ...prev, [field]: cachedState }));
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        if (!cached.available && cached.message) next[field] = cached.message;
+        else if (next[field] && next[field] === cached.message) delete next[field];
+        return next;
+      });
+      return { ok: cached.available, message: cached.message };
+    }
+
+    availabilityAbortRefs.current[field]?.abort();
+    const controller = new AbortController();
+    availabilityAbortRefs.current[field] = controller;
+    const reqId = (availabilityReqIdRefs.current[field] ?? 0) + 1;
+    availabilityReqIdRefs.current[field] = reqId;
+
+    setAvailabilityStates((prev) => ({
+      ...prev,
+      [field]: { status: "checking", normalizedValue: normVal },
+    }));
+
+    try {
+      const res = await fetch("/api/registrations/check-availability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [kind]: rawValue }),
+        signal: controller.signal,
+      });
+
+      if (controller.signal.aborted || availabilityReqIdRefs.current[field] !== reqId) {
+        return { ok: true, aborted: true };
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAvailabilityStates((prev) => ({
+          ...prev,
+          [field]: { status: "error", normalizedValue: normVal },
+        }));
+        return { ok: true };
+      }
+
+      const check = data?.checks?.[kind];
+      if (!check) {
+        return { ok: true };
+      }
+
+      if (check.available === true) {
+        if (availabilityCacheRef.current.size > 200) {
+          availabilityCacheRef.current.clear();
+        }
+        availabilityCacheRef.current.set(cacheKey, {
+          available: true,
+          expiresAt: Date.now() + AVAILABILITY_CACHE_TTL_MS,
+        });
+        setAvailabilityStates((prev) => ({
+          ...prev,
+          [field]: { status: "available", normalizedValue: normVal },
+        }));
+        setFieldErrors((prev) => {
+          if (!prev[field]) return prev;
+          const next = { ...prev };
+          const recheckErr = validateSingleField(field, dataSnapshot, consentAccepted, githubStates, {
+            ...availabilityLatestRef.current,
+            [field]: { status: "available", normalizedValue: normVal },
+          });
+          if (recheckErr) next[field] = recheckErr;
+          else delete next[field];
+          return next;
+        });
+        return { ok: true };
+      }
+
+      const takenMsg =
+        check.message || "This value is already registered for this hackathon.";
+      if (check.reason === "taken") {
+        availabilityCacheRef.current.set(cacheKey, {
+          available: false,
+          message: takenMsg,
+          expiresAt: Date.now() + AVAILABILITY_CACHE_TTL_MS,
+        });
+      }
+      setAvailabilityStates((prev) => ({
+        ...prev,
+        [field]: {
+          status: "taken",
+          normalizedValue: normVal,
+          message: takenMsg,
+        },
+      }));
+      setFieldErrors((prev) => ({ ...prev, [field]: takenMsg }));
+      return { ok: false, message: takenMsg };
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return { ok: true, aborted: true };
+      }
+      if (availabilityReqIdRefs.current[field] === reqId) {
+        setAvailabilityStates((prev) => ({
+          ...prev,
+          [field]: { status: "error", normalizedValue: normVal },
+        }));
+      }
+      return { ok: true };
+    }
+  };
+
+  const scheduleAvailabilityCheck = (
+    field: FieldKey,
+    dataSnapshot: typeof formData,
+    immediate = false
+  ) => {
+    const kind = AVAILABILITY_FIELD_KIND[field];
+    if (!kind) return;
+
+    const existingTimer = availabilityTimersRef.current[field];
+    if (existingTimer) {
+      window.clearTimeout(existingTimer);
+      delete availabilityTimersRef.current[field];
+    }
+
+    const rawValue = (
+      field in dataSnapshot
+        ? String(dataSnapshot[field as keyof typeof formData] ?? "")
+        : ""
+    ).trim();
+    if (!rawValue) {
+      availabilityAbortRefs.current[field]?.abort();
+      setAvailabilityStates((prev) => {
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+      return;
+    }
+
+    const localErr = validateSingleField(
+      field,
+      dataSnapshot,
+      consentAccepted,
+      githubStates,
+      {}
+    );
+    if (localErr) {
+      availabilityAbortRefs.current[field]?.abort();
+      setAvailabilityStates((prev) => {
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+      return;
+    }
+
+    const normVal = getNormalizedAvailabilityValue(kind, rawValue);
+    const currentAvail = availabilityLatestRef.current[field];
+    if (
+      currentAvail &&
+      currentAvail.normalizedValue === normVal &&
+      (currentAvail.status === "available" || currentAvail.status === "taken")
+    ) {
+      return;
+    }
+
+    if (immediate) {
+      void executeAvailabilityCheck(field, dataSnapshot);
+      return;
+    }
+
+    availabilityTimersRef.current[field] = window.setTimeout(() => {
+      delete availabilityTimersRef.current[field];
+      void executeAvailabilityCheck(field, dataSnapshot);
+    }, 600);
+  };
+
+  const ensureStepAvailabilityChecked = async (
+    targetStep: number,
+    dataSnapshot = formData
+  ): Promise<FieldKey | null> => {
+    const candidateKeys = getStepFieldKeys(targetStep).filter((k) => {
+      const kind = AVAILABILITY_FIELD_KIND[k];
+      if (!kind) return false;
+      const val = (
+        k in dataSnapshot
+          ? String(dataSnapshot[k as keyof typeof formData] ?? "")
+          : ""
+      ).trim();
+      return val.length > 0;
+    });
+
+    const results = await Promise.all(
+      candidateKeys.map(async (k) => {
+        const pendingTimer = availabilityTimersRef.current[k];
+        if (pendingTimer) {
+          window.clearTimeout(pendingTimer);
+          delete availabilityTimersRef.current[k];
+        }
+        const kind = AVAILABILITY_FIELD_KIND[k]!;
+        const rawFieldVal =
+          k in dataSnapshot
+            ? String(dataSnapshot[k as keyof typeof formData] ?? "")
+            : "";
+        const normVal = getNormalizedAvailabilityValue(kind, rawFieldVal);
+        const currentAvail = availabilityLatestRef.current[k];
+        if (
+          currentAvail &&
+          currentAvail.normalizedValue === normVal &&
+          currentAvail.status === "taken"
+        ) {
+          return { key: k, ok: false };
+        }
+        if (
+          currentAvail &&
+          currentAvail.normalizedValue === normVal &&
+          currentAvail.status === "available"
+        ) {
+          return { key: k, ok: true };
+        }
+        const checkRes = await executeAvailabilityCheck(k, dataSnapshot);
+        return { key: k, ok: checkRes.ok };
+      })
+    );
+
+    const firstFailed = results.find((r) => !r.ok);
+    return firstFailed ? firstFailed.key : null;
+  };
+
+  const runPrePaymentPreflight = async (
+    dataSnapshot = formData,
+    overrides?: {
+      couponOverride?: string | null;
+      referralOverride?: string | null;
+    }
+  ): Promise<boolean> => {
+    setGeneralError(null);
+    const rosterErrs: FieldErrors = {
+      ...validateStepFields(2, dataSnapshot, consentAccepted, githubStates),
+      ...validateStepFields(3, dataSnapshot, consentAccepted, githubStates),
+    };
+    const rosterKeys = [...getStepFieldKeys(2), ...getStepFieldKeys(3)];
+    const firstRosterInvalid = rosterKeys.find((k) => Boolean(rosterErrs[k]));
+    if (firstRosterInvalid) {
+      setFieldErrors((prev) => ({ ...prev, ...rosterErrs }));
+      setPreflightState({
+        status: "blocked",
+        message: rosterErrs[firstRosterInvalid] || "Complete all required details first.",
+      });
+      focusAndScrollField(firstRosterInvalid);
+      return false;
+    }
+
+    const participantsList = buildParticipantsList(dataSnapshot);
+    const couponToUse =
+      overrides?.couponOverride !== undefined
+        ? overrides.couponOverride
+        : couponState.status === "applied"
+          ? couponState.code
+          : dataSnapshot.couponCode.trim().toUpperCase() || null;
+    const referralToUse =
+      overrides?.referralOverride !== undefined
+        ? overrides.referralOverride
+        : referralState.status === "valid"
+          ? referralState.code
+          : dataSnapshot.referralCode.trim().toUpperCase() || null;
+
+    const signature = JSON.stringify({
+      teamName: dataSnapshot.teamName.trim(),
+      participants: participantsList,
+      coupon: couponToUse,
+      referral: referralToUse,
+    });
+
+    if (
+      preflightState.status === "verified" &&
+      preflightState.signature === signature
+    ) {
+      return true;
+    }
+
+    setPreflightState({ status: "checking" });
+
+    try {
+      const res = await fetch("/api/registrations/preflight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "SQUAD",
+          teamName: dataSnapshot.teamName.trim(),
+          couponCode: couponToUse,
+          referralCode: referralToUse,
+          participants: participantsList,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || !data?.valid) {
+        const mappedErrors: FieldErrors = {};
+        let firstBackendField: FieldKey | null = null;
+
+        if (Array.isArray(data?.fieldErrors)) {
+          for (const item of data.fieldErrors) {
+            const fk = mapBackendFieldToKey(item.field, item.participantIndex);
+            if (fk && item.message && !mappedErrors[fk]) {
+              mappedErrors[fk] = item.message;
+              const availKind = AVAILABILITY_FIELD_KIND[fk];
+              if (availKind && res.status === 409) {
+                const rawTarget =
+                  fk in dataSnapshot
+                    ? String(dataSnapshot[fk as keyof typeof formData] ?? "")
+                    : "";
+                const norm = getNormalizedAvailabilityValue(availKind, rawTarget);
+                setAvailabilityStates((prev) => ({
+                  ...prev,
+                  [fk]: { status: "taken", normalizedValue: norm, message: item.message },
+                }));
+              }
+              if (!firstBackendField) firstBackendField = fk;
+            }
+          }
+        }
+
+        if (data?.field) {
+          const fk = mapBackendFieldToKey(data.field, data.participantIndex);
+          if (fk && data.error) {
+            mappedErrors[fk] = data.error;
+            if (!firstBackendField) firstBackendField = fk;
+          }
+        }
+
+        if (mappedErrors.couponCode) {
+          setShowCouponInput(true);
+          setCouponState({
+            status: "invalid",
+            code: couponToUse || "",
+            message: mappedErrors.couponCode,
+          });
+          setFormData((prev) => ({ ...prev, couponCode: "" }));
+        }
+        if (mappedErrors.referralCode) {
+          setShowReferralInput(true);
+          setReferralState({
+            status: "invalid",
+            code: referralToUse || "",
+            message: mappedErrors.referralCode,
+          });
+        }
+
+        if (Object.keys(mappedErrors).length > 0) {
+          setFieldErrors((prev) => ({ ...prev, ...mappedErrors }));
+        }
+        const errMsg =
+          data?.error ||
+          "Please resolve duplicate or invalid registration details before proceeding to payment.";
+        setPreflightState({ status: "blocked", message: errMsg });
+
+        if (firstBackendField) {
+          focusAndScrollField(firstBackendField);
+        } else {
+          setGeneralError(errMsg);
+        }
+        return false;
+      }
+
+      setPreflightState({ status: "verified", signature });
+      return true;
+    } catch {
+      const msg =
+        "Unable to verify registration eligibility right now. Please check your connection and try again.";
+      setPreflightState({ status: "blocked", message: msg });
+      setGeneralError(msg);
+      return false;
+    }
+  };
+
+  const navigateToStep5 = async () => {
+    setAdvancingStep(true);
+    try {
+      const ok = await runPrePaymentPreflight();
+      if (!ok) return;
+      setStep(5);
+      persistLocalDraft(5);
+    } finally {
+      setAdvancingStep(false);
+    }
+  };
+
   const updateField = (field: FieldKey, rawValue: string) => {
     const nextValue = PHONE_FIELDS.has(field)
       ? extractIndianMobileDigits(rawValue)
@@ -917,6 +1560,9 @@ export default function RegisterPage() {
     const nextFormData = { ...formData, [field]: nextValue };
     setFormData(nextFormData);
     setGeneralError(null);
+    if (preflightState.status === "verified" && field !== "transactionReference") {
+      setPreflightState({ status: "idle" });
+    }
 
     if (field === "referralCode") {
       setReferralState({ status: "idle" });
@@ -927,6 +1573,21 @@ export default function RegisterPage() {
         return next;
       });
       return;
+    }
+
+    // Reset outdated remote availability badge if field value changed away from previous check
+    const availKind = AVAILABILITY_FIELD_KIND[field];
+    if (availKind) {
+      const nextNorm = getNormalizedAvailabilityValue(availKind, nextValue);
+      const prevAvail = availabilityLatestRef.current[field];
+      if (prevAvail && prevAvail.normalizedValue !== nextNorm) {
+        setAvailabilityStates((prev) => {
+          const next = { ...prev };
+          delete next[field];
+          return next;
+        });
+      }
+      scheduleAvailabilityCheck(field, nextFormData, false);
     }
 
     // Revalidate the edited field (and coupled member fields if any errors currently exist)
@@ -969,6 +1630,9 @@ export default function RegisterPage() {
       else delete next[field];
       return next;
     });
+    if (!msg && AVAILABILITY_FIELD_KIND[field]) {
+      scheduleAvailabilityCheck(field, formData, true);
+    }
   };
 
   const handleGithubVerification = (
@@ -988,12 +1652,16 @@ export default function RegisterPage() {
         const msg = validateSingleField(field, formData, consentAccepted, nextStates);
         if (msg) next[field] = msg;
         else delete next[field];
+        if (!msg && field === "github") {
+          scheduleAvailabilityCheck("github", formData, true);
+        }
       }
       return next;
     });
   };
 
-  const next = () => {
+  const next = async () => {
+    if (advancingStep) return;
     setGeneralError(null);
     const stepErrs = validateStepFields(step);
     const stepKeys = getStepFieldKeys(step);
@@ -1012,7 +1680,24 @@ export default function RegisterPage() {
       return;
     }
 
+    if (step === 2 || step === 3) {
+      setAdvancingStep(true);
+      try {
+        const dupKey = await ensureStepAvailabilityChecked(step, formData);
+        if (dupKey) {
+          focusAndScrollField(dupKey);
+          return;
+        }
+      } finally {
+        setAdvancingStep(false);
+      }
+    }
+
     const nextStep = Math.min(5, step + 1);
+    if (nextStep === 5) {
+      await navigateToStep5();
+      return;
+    }
     setStep(nextStep);
     persistLocalDraft(nextStep);
   };
@@ -1071,15 +1756,14 @@ export default function RegisterPage() {
     persistLocalDraft(step, null);
   };
 
-  const handleSkipProposal = () => {
+  const handleSkipProposal = async () => {
     setGeneralError(null);
     setFieldErrors((prev) => {
       const next = { ...prev };
       delete next.proposalPdf;
       return next;
     });
-    setStep(5);
-    persistLocalDraft(5);
+    await navigateToStep5();
   };
 
   // Final submission: validates, uploads proposal to B2, and creates records in Neon
@@ -1137,49 +1821,7 @@ export default function RegisterPage() {
       couponState.status === "applied" ? couponState.code : null;
 
     // Assemble participants with normalized phone & clean GitHub username
-    const participantsList: Array<{
-      fullName: string;
-      email: string;
-      phone: string;
-      college: string;
-      githubUsername: string | null;
-      role: "LEADER" | "MEMBER";
-      sortOrder: number;
-    }> = [
-      {
-        fullName: formData.fullName.trim(),
-        email: formData.email.trim(),
-        phone: normalizePhone(formData.phone),
-        college: formData.college.trim(),
-        githubUsername: cleanGithubUsername(formData.github),
-        role: "LEADER",
-        sortOrder: 0,
-      },
-    ];
-
-    const memberConfigs = [
-      { prefix: "member2" as const, sortOrder: 1 },
-      { prefix: "member3" as const, sortOrder: 2 },
-      { prefix: "member4" as const, sortOrder: 3 },
-    ];
-
-    for (const { prefix, sortOrder } of memberConfigs) {
-      const mName = formData[`${prefix}Name`].trim();
-      const mEmail = formData[`${prefix}Email`].trim();
-      const mPhone = formData[`${prefix}Phone`].trim();
-      const mGithub = cleanGithubUsername(formData[`${prefix}Github`]);
-      if ([mName, mEmail, mPhone, mGithub].some((v) => v.length > 0)) {
-        participantsList.push({
-          fullName: mName,
-          email: mEmail,
-          phone: normalizePhone(mPhone),
-          college: (formData[`${prefix}College`] || formData.college).trim(),
-          githubUsername: mGithub || null,
-          role: "MEMBER",
-          sortOrder,
-        });
-      }
-    }
+    const participantsList = buildParticipantsList(formData);
 
     const idempotencyKey = `sub_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     const basePayload = {
@@ -1302,8 +1944,16 @@ export default function RegisterPage() {
         }
 
         if (firstBackendField) {
+          const preservedUtr = formData.transactionReference.trim();
+          if (res.status === 409 && preservedUtr) {
+            setGeneralError(
+              `Your UTR (${preservedUtr}) is preserved — please DO NOT pay again. ${
+                data?.error || "A registration conflict occurred."
+              } If you have already completed payment, contact support at admin@hyperlearningtech.in with your UTR and team details for manual reconciliation.`
+            );
+          }
           if (mappedErrors.couponCode) {
-            if (formData.transactionReference.trim()) {
+            if (preservedUtr) {
               mappedErrors.couponCode = `${mappedErrors.couponCode} If you already paid the discounted amount, do not pay again — contact support at admin@hyperlearningtech.in with your UTR for manual reconciliation.`;
             }
             setCouponState({
@@ -1323,6 +1973,15 @@ export default function RegisterPage() {
           setFieldErrors((prev) => ({ ...prev, ...mappedErrors }));
           focusAndScrollField(firstBackendField);
           return;
+        }
+
+        const preservedUtr = formData.transactionReference.trim();
+        if (res.status === 409 && preservedUtr) {
+          throw new Error(
+            `Your UTR (${preservedUtr}) is preserved — please DO NOT pay again. ${
+              data.error || "A registration conflict occurred."
+            } Contact support at admin@hyperlearningtech.in with your UTR for reconciliation.`
+          );
         }
 
         throw new Error(data.error || "Failed to submit registration");
@@ -1492,6 +2151,10 @@ export default function RegisterPage() {
                 type="button"
                 onClick={() => {
                   setGeneralError(null);
+                  if (s.id === 5) {
+                    void navigateToStep5();
+                    return;
+                  }
                   setStep(s.id);
                   persistLocalDraft(s.id);
                 }}
@@ -1616,6 +2279,10 @@ export default function RegisterPage() {
                     onBlur={() => handleBlur("email")}
                   />
                   <FieldError id="email" message={fieldErrors.email} />
+                  <FieldAvailabilityHint
+                    state={availabilityStates.email}
+                    hasError={Boolean(fieldErrors.email)}
+                  />
                 </div>
 
                 <div>
@@ -1645,6 +2312,10 @@ export default function RegisterPage() {
                     />
                   </div>
                   <FieldError id="phone" message={fieldErrors.phone} />
+                  <FieldAvailabilityHint
+                    state={availabilityStates.phone}
+                    hasError={Boolean(fieldErrors.phone)}
+                  />
                 </div>
 
                 <div>
@@ -1677,6 +2348,11 @@ export default function RegisterPage() {
                     onVerificationChange={(st) => handleGithubVerification("github", st)}
                     error={fieldErrors.github}
                     placeholder="e.g. aarav-dev (Will own the hackathon repository)"
+                  />
+                  <FieldAvailabilityHint
+                    state={availabilityStates.github}
+                    hasError={Boolean(fieldErrors.github)}
+                    availableText="Available for registration"
                   />
                 </div>
               </div>
@@ -1788,6 +2464,10 @@ export default function RegisterPage() {
                             onBlur={() => handleBlur(emailKey)}
                           />
                           <FieldError id={emailKey} message={fieldErrors[emailKey]} />
+                          <FieldAvailabilityHint
+                            state={availabilityStates[emailKey]}
+                            hasError={Boolean(fieldErrors[emailKey])}
+                          />
                         </div>
 
                         <div>
@@ -1820,6 +2500,10 @@ export default function RegisterPage() {
                             />
                           </div>
                           <FieldError id={phoneKey} message={fieldErrors[phoneKey]} />
+                          <FieldAvailabilityHint
+                            state={availabilityStates[phoneKey]}
+                            hasError={Boolean(fieldErrors[phoneKey])}
+                          />
                         </div>
 
                         <div>
@@ -1853,6 +2537,10 @@ export default function RegisterPage() {
                             />
                           </div>
                           <FieldError id={githubKey} message={fieldErrors[githubKey]} />
+                          <FieldAvailabilityHint
+                            state={availabilityStates[githubKey]}
+                            hasError={Boolean(fieldErrors[githubKey])}
+                          />
                         </div>
                       </div>
                     </div>
@@ -2241,6 +2929,43 @@ export default function RegisterPage() {
               )}
 
               {/* Centered Minimalistic UPI Payment Checkout */}
+              {preflightState.status === "checking" ? (
+                <div className="rounded-2xl border border-sand-border/20 bg-[#140e0a]/60 px-6 py-10 sm:px-10 text-center">
+                  <div className="mx-auto flex max-w-md flex-col items-center">
+                    <Loader2 size={28} className="animate-spin text-[#c89f6d]" />
+                    <p className="mt-3 font-serif text-lg text-[#f0eae1]">
+                      Verifying registration details...
+                    </p>
+                    <p className="mt-1 text-xs text-[#9e8e7c]">
+                      Checking participant uniqueness and final pricing before loading the payment QR.
+                    </p>
+                  </div>
+                </div>
+              ) : preflightState.status !== "verified" ? (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-red-500/30 bg-red-950/25 px-6 py-8 sm:px-10 text-center"
+                >
+                  <div className="mx-auto flex max-w-md flex-col items-center">
+                    <AlertCircle size={28} className="text-red-400" />
+                    <p className="mt-3 font-serif text-lg text-[#f0eae1]">
+                      Payment QR Locked Until Validation Passes
+                    </p>
+                    <p className="mt-1.5 text-xs text-red-200/90 leading-relaxed">
+                      {preflightState.status === "blocked"
+                        ? preflightState.message
+                        : "Verify your participant details before proceeding to UPI payment."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void runPrePaymentPreflight()}
+                      className="btn-secondary mt-5 text-xs"
+                    >
+                      Re-verify Details
+                    </button>
+                  </div>
+                </div>
+              ) : (
               <div className="rounded-2xl border border-sand-border/20 bg-[#140e0a]/60 px-6 py-8 sm:px-10">
                 <div className="mx-auto flex max-w-md flex-col items-center text-center">
                   <h3 className="font-serif text-xl sm:text-2xl font-normal text-[#f0eae1]">
@@ -2346,9 +3071,15 @@ export default function RegisterPage() {
                       id="transactionReference"
                       message={fieldErrors.transactionReference}
                     />
+                    <FieldAvailabilityHint
+                      state={availabilityStates.transactionReference}
+                      hasError={Boolean(fieldErrors.transactionReference)}
+                      availableText="UTR reference looks unused"
+                    />
                   </div>
                 </div>
               </div>
+              )}
 
               {/* Shortened Consent Declaration */}
               <div>
@@ -2403,9 +3134,18 @@ export default function RegisterPage() {
               <button
                 type="button"
                 className="btn-primary"
-                onClick={next}
+                onClick={() => void next()}
+                disabled={advancingStep}
               >
-                Continue <ArrowRight size={16} />
+                {advancingStep ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" /> Checking...
+                  </>
+                ) : (
+                  <>
+                    Continue <ArrowRight size={16} />
+                  </>
+                )}
               </button>
             ) : (
               <button
@@ -2414,6 +3154,7 @@ export default function RegisterPage() {
                 onClick={handleSubmit}
                 disabled={
                   submitting ||
+                  preflightState.status !== "verified" ||
                   Boolean(qrLoadError) ||
                   couponState.status === "checking" ||
                   referralState.status === "checking"

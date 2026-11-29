@@ -43,7 +43,7 @@ export async function POST(
     });
 
     // Run processing
-    const result = await processEmailOutbox(emailItem.registrationId);
+    const result = await processEmailOutbox(emailItem.registrationId ?? undefined);
 
     const updated = await prisma.emailOutbox.findUnique({
       where: { id: cleanId },

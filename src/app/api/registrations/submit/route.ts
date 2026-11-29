@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 import { RATE_LIMITS, EVENT_DETAILS, PROPOSAL_LIMITS } from "@/lib/constants";
+import { RegistrationSubmitSchema } from "@/lib/validations";
 import {
-  RegistrationSubmitSchema,
-  normalizeEmail,
-  normalizePhone,
-  normalizeGithub,
-  cleanGithubUsername,
-} from "@/lib/validations";
+  checkParticipantsAgainstDatabase,
+  mapZodIssueToRegistrationField,
+  normalizeParticipantsList,
+} from "@/lib/registration-checks";
 import { prisma } from "@/lib/prisma";
 import { getOrganizerEmails, processEmailOutbox } from "@/lib/email-outbox";
 import { generateRegistrationNumber } from "@/lib/draft";
@@ -27,18 +26,6 @@ class CouponRedemptionError extends Error {
     super(message);
     this.name = "CouponRedemptionError";
   }
-}
-
-function mapZodIssueToField(path: PropertyKey[]): {
-  field: string;
-  participantIndex?: number;
-} {
-  if (path[0] === "participants" && typeof path[1] === "number") {
-    const participantIndex = path[1];
-    const subField = String(path[2] || "participants");
-    return { field: subField, participantIndex };
-  }
-  return { field: String(path[0] || "form") };
 }
 
 export async function POST(req: NextRequest) {
@@ -61,9 +48,9 @@ export async function POST(req: NextRequest) {
     const parsed = RegistrationSubmitSchema.safeParse(body);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      const primary = mapZodIssueToField(issue?.path || []);
+      const primary = mapZodIssueToRegistrationField(issue?.path || []);
       const fieldErrors = parsed.error.issues.map((iss) => ({
-        ...mapZodIssueToField(iss.path),
+        ...mapZodIssueToRegistrationField(iss.path),
         message: iss.message,
       }));
       return NextResponse.json(
@@ -155,82 +142,19 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Normalise all participant identities (members 2–4 may omit GitHub username)
-    const normalizedParticipants = data.participants.map((p, idx) => {
-      const cleanHandle =
-        typeof p.githubUsername === "string" && p.githubUsername.trim().length > 0
-          ? cleanGithubUsername(p.githubUsername)
-          : null;
-      return {
-        ...p,
-        githubUsername: cleanHandle,
-        role: idx === 0 ? ("LEADER" as const) : ("MEMBER" as const),
-        sortOrder: idx,
-        normalizedEmail: normalizeEmail(p.email),
-        normalizedPhone: normalizePhone(p.phone),
-        normalizedGithubUsername: cleanHandle ? normalizeGithub(cleanHandle) : null,
-      };
-    });
+    const normalizedParticipants = normalizeParticipantsList(data.participants);
 
     // 4. Check for existing participant identities globally across all registrations
-    const emailList = normalizedParticipants.map((p) => p.normalizedEmail);
-    const phoneList = normalizedParticipants.map((p) => p.normalizedPhone);
-    const githubList = normalizedParticipants
-      .map((p) => p.normalizedGithubUsername)
-      .filter((gh): gh is string => Boolean(gh));
-
-    const [existingEmail, existingPhone, existingGithub] = await Promise.all([
-      prisma.participant.findFirst({
-        where: { normalizedEmail: { in: emailList } },
-      }),
-      prisma.participant.findFirst({
-        where: { normalizedPhone: { in: phoneList } },
-      }),
-      githubList.length > 0
-        ? prisma.participant.findFirst({
-            where: { normalizedGithubUsername: { in: githubList } },
-          })
-        : Promise.resolve(null),
-    ]);
-
-    if (existingEmail) {
-      const idx = normalizedParticipants.findIndex(
-        (p) => p.normalizedEmail === existingEmail.normalizedEmail
-      );
+    const dupCheck = await checkParticipantsAgainstDatabase(normalizedParticipants);
+    if (!dupCheck.ok) {
       return NextResponse.json(
         {
-          error: `The email address '${existingEmail.email}' is already registered for this hackathon. Each participant may only register once.`,
-          field: "email",
-          participantIndex: idx >= 0 ? idx : 0,
+          error: dupCheck.error,
+          field: dupCheck.field,
+          participantIndex: dupCheck.participantIndex,
+          fieldErrors: dupCheck.fieldErrors,
         },
-        { status: 409 }
-      );
-    }
-
-    if (existingPhone) {
-      const idx = normalizedParticipants.findIndex(
-        (p) => p.normalizedPhone === existingPhone.normalizedPhone
-      );
-      return NextResponse.json(
-        {
-          error: `The phone number '${existingPhone.phone}' is already registered for this hackathon. Each participant may only register once.`,
-          field: "phone",
-          participantIndex: idx >= 0 ? idx : 0,
-        },
-        { status: 409 }
-      );
-    }
-
-    if (existingGithub) {
-      const idx = normalizedParticipants.findIndex(
-        (p) => p.normalizedGithubUsername === existingGithub.normalizedGithubUsername
-      );
-      return NextResponse.json(
-        {
-          error: `The GitHub username '@${existingGithub.githubUsername}' is already registered for this hackathon. Each participant may only register once.`,
-          field: "githubUsername",
-          participantIndex: idx >= 0 ? idx : 0,
-        },
-        { status: 409 }
+        { status: dupCheck.status }
       );
     }
 

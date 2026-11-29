@@ -205,7 +205,7 @@ model ProposalFile {
 
 model EmailOutbox {
   id                String      @id @default(uuid()) @db.Uuid
-  registrationId    String      @db.Uuid
+  registrationId    String?     @db.Uuid
   recipient         String
   emailType         EmailType
   payload           Json
@@ -217,7 +217,7 @@ model EmailOutbox {
   createdAt         DateTime    @default(now())
   sentAt            DateTime?
 
-  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  registration Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
 
   @@index([registrationId])
   @@index([status, nextRetryAt])

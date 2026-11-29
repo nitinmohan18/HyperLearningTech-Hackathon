@@ -1646,6 +1646,196 @@ async function main() {
       !nonexistentCoupon.valid && nonexistentCoupon.status === 404,
       "Nonexistent coupon is rejected cleanly"
     );
+
+    // 8. Real-Time Duplicate Availability, Preflight Checks & Real Quota Audit Preservation
+    console.log("\n--- 11. Real-Time Duplicate Availability, Preflight & Quota Preservation ---");
+    const {
+      checkRegistrationIdentifiersAvailability,
+      checkParticipantsAgainstDatabase,
+    } = await import("../src/lib/registration-checks");
+
+    const preRegEmail = `preflight.dup.${optStamp}@example.com`;
+    const preRegPhone = `98760${Math.floor(10000 + Math.random() * 89999)}`;
+    const preRegGithub = `pre-gh-${optStamp}`;
+    const preRegUtr = `998877${Math.floor(100000 + Math.random() * 899999)}`;
+
+    const preExisting = await prisma.$transaction(async (tx: any) => {
+      const reg = await tx.registration.create({
+        data: {
+          registrationNumber: `HLT-TST-PRE-${Math.floor(1000 + Math.random() * 9000)}`,
+          type: "SQUAD",
+          teamName: `Pre Existing Team ${optStamp}`,
+          originalFeePaise: 20000,
+          discountPaise: 0,
+          feePaise: 20000,
+          status: "SUBMITTED",
+          submittedAt: new Date(),
+          idempotencyKey: `idem_test_pre_${optStamp}`,
+        },
+      });
+      await tx.participant.create({
+        data: {
+          registrationId: reg.id,
+          role: "LEADER",
+          fullName: "Existing Secret Name",
+          email: preRegEmail,
+          normalizedEmail: normalizeEmail(preRegEmail),
+          phone: `+91${preRegPhone}`,
+          normalizedPhone: normalizePhone(`+91${preRegPhone}`),
+          college: "Secret Institute",
+          githubUsername: preRegGithub,
+          normalizedGithubUsername: normalizeGithub(preRegGithub),
+          sortOrder: 0,
+        },
+      });
+      await tx.payment.create({
+        data: {
+          registrationId: reg.id,
+          expectedPaise: 20000,
+          transactionReference: preRegUtr,
+          activeTransactionReference: preRegUtr.toUpperCase(),
+          status: "PENDING",
+        },
+      });
+      return reg;
+    }, { maxWait: 15000, timeout: 30000 });
+    createdRegIds.push(preExisting.id);
+
+    const dupAvailRes = await checkRegistrationIdentifiersAvailability({
+      email: preRegEmail.toUpperCase(),
+      phone: preRegPhone,
+      githubUsername: `@${preRegGithub.toUpperCase()}`,
+      transactionReference: preRegUtr,
+    });
+    assert(
+      dupAvailRes.checks.email?.available === false &&
+        dupAvailRes.checks.email?.reason === "taken" &&
+        dupAvailRes.checks.phone?.available === false &&
+        dupAvailRes.checks.phone?.reason === "taken" &&
+        dupAvailRes.checks.githubUsername?.available === false &&
+        dupAvailRes.checks.githubUsername?.reason === "taken" &&
+        dupAvailRes.checks.transactionReference?.available === false &&
+        !JSON.stringify(dupAvailRes).includes("Existing Secret Name") &&
+        !JSON.stringify(dupAvailRes).includes("Secret Institute"),
+      "Availability API flags duplicate email, phone, GitHub & active UTR without leaking PII"
+    );
+
+    const freshAvailRes = await checkRegistrationIdentifiersAvailability({
+      email: `fresh.${optStamp}@example.com`,
+      phone: "9876500001",
+      githubUsername: `fresh-gh-${optStamp}`,
+      transactionReference: `112233${Math.floor(100000 + Math.random() * 899999)}`,
+    });
+    assert(
+      freshAvailRes.checks.email?.available === true &&
+        freshAvailRes.checks.phone?.available === true &&
+        freshAvailRes.checks.githubUsername?.available === true &&
+        freshAvailRes.checks.transactionReference?.available === true,
+      "Availability API confirms unused email, phone, GitHub, and UTR as available"
+    );
+
+    const invalidAvailRes = await checkRegistrationIdentifiersAvailability({
+      email: "not-an-email",
+      phone: "12345",
+      githubUsername: "-bad-",
+    });
+    assert(
+      invalidAvailRes.checks.email?.available === false &&
+        invalidAvailRes.checks.email.reason === "invalid" &&
+        invalidAvailRes.checks.phone?.available === false &&
+        invalidAvailRes.checks.phone.reason === "invalid" &&
+        invalidAvailRes.checks.githubUsername?.available === false &&
+        invalidAvailRes.checks.githubUsername.reason === "invalid",
+      "Availability API validates malformed identifiers locally without throwing or leaking data"
+    );
+
+    // Preflight batch duplicate check targeting optional Member 2 / Member 3 without GitHub
+    const preflightDup = await checkParticipantsAgainstDatabase([
+      {
+        fullName: "Fresh Lead",
+        email: `fresh.lead.${optStamp}@example.com`,
+        phone: "+919876100011",
+        college: "MIT",
+        githubUsername: `fresh-lead-${optStamp}`,
+        role: "LEADER",
+        sortOrder: 0,
+        normalizedEmail: normalizeEmail(`fresh.lead.${optStamp}@example.com`),
+        normalizedPhone: normalizePhone("+919876100011"),
+        normalizedGithubUsername: normalizeGithub(`fresh-lead-${optStamp}`),
+      },
+      {
+        fullName: "Partial Member No GH",
+        email: preRegEmail,
+        phone: "+919876100012",
+        college: "MIT",
+        githubUsername: null,
+        role: "MEMBER",
+        sortOrder: 1,
+        normalizedEmail: normalizeEmail(preRegEmail),
+        normalizedPhone: normalizePhone("+919876100012"),
+        normalizedGithubUsername: null,
+      },
+    ]);
+    assert(
+      !preflightDup.ok &&
+        preflightDup.status === 409 &&
+        preflightDup.field === "email" &&
+        preflightDup.participantIndex === 1,
+      "Pre-payment preflight blocks Member 2 duplicate email before QR display even when optional GitHub is null"
+    );
+
+    // Verify EmailOutbox quota row detaches cleanly when test registration is deleted
+    const detachedQuotaReg = await prisma.$transaction(async (tx: any) => {
+      const reg = await tx.registration.create({
+        data: {
+          registrationNumber: `HLT-TST-QTA-${Math.floor(1000 + Math.random() * 9000)}`,
+          type: "SQUAD",
+          teamName: `Quota Preserve Team ${optStamp}`,
+          originalFeePaise: 20000,
+          discountPaise: 0,
+          feePaise: 20000,
+          status: "SUBMITTED",
+          submittedAt: new Date(),
+          idempotencyKey: `idem_test_qta_${optStamp}`,
+        },
+      });
+      await tx.emailOutbox.create({
+        data: {
+          registrationId: reg.id,
+          recipient: `qta.${optStamp}@example.com`,
+          emailType: "PARTICIPANT_ACK",
+          payload: {},
+          status: "SENT",
+          providerMessageId: `re_real_quota_${optStamp}`,
+          sentAt: new Date(),
+        },
+      });
+      return reg;
+    }, { maxWait: 15000, timeout: 30000 });
+
+    const realSentEmail = await prisma.emailOutbox.findFirst({
+      where: { registrationId: detachedQuotaReg.id, status: "SENT" },
+    });
+    await prisma.$transaction(async (tx: any) => {
+      await tx.emailOutbox.updateMany({
+        where: { registrationId: detachedQuotaReg.id, status: "SENT" },
+        data: { registrationId: null },
+      });
+      await tx.registration.delete({ where: { id: detachedQuotaReg.id } });
+    });
+    const preservedRealRow = realSentEmail
+      ? await prisma.emailOutbox.findUnique({ where: { id: realSentEmail.id } })
+      : null;
+    assert(
+      preservedRealRow !== null &&
+        preservedRealRow.status === "SENT" &&
+        preservedRealRow.registrationId === null &&
+        preservedRealRow.sentAt !== null,
+      "Deleting test registration detaches real SENT EmailOutbox rows so Resend quota accounting stays intact"
+    );
+    if (preservedRealRow) {
+      await prisma.emailOutbox.delete({ where: { id: preservedRealRow.id } }).catch(() => {});
+    }
   } finally {
     for (const rid of createdRegIds) {
       await prisma.ambassadorCommission.deleteMany({ where: { registrationId: rid } }).catch(() => {});
