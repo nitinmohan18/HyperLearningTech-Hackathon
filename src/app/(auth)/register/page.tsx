@@ -3154,33 +3154,43 @@ export default function RegisterPage() {
 
               {/* Shortened Consent Declaration */}
               <div>
-                <label className="flex items-start gap-3 text-xs leading-relaxed text-[#9e8e7c] cursor-pointer">
-                  <input
-                    id="consentAccepted"
-                    type="checkbox"
-                    required
-                    aria-invalid={Boolean(fieldErrors.consentAccepted)}
-                    aria-describedby={
-                      fieldErrors.consentAccepted ? "consentAccepted-error" : undefined
-                    }
-                    checked={consentAccepted}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setConsentAccepted(checked);
-                      setFieldErrors((prev) => {
-                        const next = { ...prev };
-                        if (checked) delete next.consentAccepted;
-                        else {
-                          next.consentAccepted =
-                            "Please accept the integrity and consent declaration to submit your registration.";
-                        }
-                        return next;
-                      });
-                    }}
-                    className={`mt-0.5 h-4 w-4 rounded bg-[#120d09] accent-[#c89f6d] ${
-                      fieldErrors.consentAccepted ? "ring-2 ring-red-500/60" : ""
-                    }`}
-                  />
+                <label className="flex items-start gap-3 text-xs leading-relaxed text-[#cfc6ba] cursor-pointer select-none">
+                  <span className="relative mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                    <input
+                      id="consentAccepted"
+                      type="checkbox"
+                      required
+                      aria-invalid={Boolean(fieldErrors.consentAccepted)}
+                      aria-describedby={
+                        fieldErrors.consentAccepted ? "consentAccepted-error" : undefined
+                      }
+                      checked={consentAccepted}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setConsentAccepted(checked);
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          if (checked) delete next.consentAccepted;
+                          else {
+                            next.consentAccepted =
+                              "Please accept the integrity and consent declaration to submit your registration.";
+                          }
+                          return next;
+                        });
+                      }}
+                      className={`peer h-5 w-5 cursor-pointer appearance-none rounded border-2 bg-[#1c140d] transition-colors checked:border-[#c89f6d] checked:bg-[#c89f6d] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c89f6d]/60 ${
+                        fieldErrors.consentAccepted
+                          ? "border-red-400 ring-2 ring-red-500/35"
+                          : "border-[#c89f6d]/70 hover:border-[#e0b885]"
+                      }`}
+                    />
+                    <Check
+                      size={13}
+                      strokeWidth={3}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute text-[#0c0907] opacity-0 transition-opacity peer-checked:opacity-100"
+                    />
+                  </span>
                   <span>
                     I confirm all team members consent to this registration, our work will be original, and our slot is confirmed upon payment verification.
                   </span>
