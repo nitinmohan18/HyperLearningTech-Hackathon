@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { EVENT_DETAILS } from "@/lib/constants";
 import { checkRateLimit, getClientIp } from "@/lib/security";
+import { formatPaise } from "@/lib/coupons";
 
 export const dynamic = "force-dynamic";
 
@@ -48,10 +48,12 @@ export async function GET(req: NextRequest) {
       type: registration.type,
       teamName: registration.teamName,
       status: registration.status,
-      feeFormatted:
-        registration.type === "SOLO"
-          ? EVENT_DETAILS.soloFeeFormatted
-          : EVENT_DETAILS.squadFeeFormatted,
+      originalFeePaise: registration.originalFeePaise,
+      discountPaise: registration.discountPaise,
+      feePaise: registration.feePaise,
+      feeFormatted: formatPaise(registration.feePaise),
+      couponCode: registration.couponCode,
+      referralCode: registration.referralCode,
       submittedAt: registration.submittedAt,
       confirmedAt: registration.confirmedAt,
       paymentStatus: registration.payment?.status ?? "PENDING",

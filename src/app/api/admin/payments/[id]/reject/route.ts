@@ -49,6 +49,7 @@ export async function POST(
         where: { id: payment.id },
         data: {
           status: "REJECTED",
+          activeTransactionReference: null,
           note: parsed.data.note || "Payment rejected by organiser",
         },
       }),
@@ -56,6 +57,12 @@ export async function POST(
         where: { id: payment.registrationId },
         data: {
           status: "PAYMENT_REJECTED",
+        },
+      }),
+      prisma.ambassadorCommission.updateMany({
+        where: { registrationId: payment.registrationId },
+        data: {
+          status: "CANCELLED",
         },
       }),
     ]);

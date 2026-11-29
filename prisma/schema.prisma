@@ -44,18 +44,36 @@ enum EmailStatus {
   FAILED
 }
 
+enum DiscountType {
+  FIXED_PAISE
+  PERCENTAGE
+}
+
+enum CommissionStatus {
+  PENDING
+  APPROVED
+  PAID
+  CANCELLED
+}
+
 model Registration {
   id                     String             @id @default(uuid()) @db.Uuid
   registrationNumber     String             @unique
   type                   RegistrationType
   teamName               String?
   status                 RegistrationStatus @default(DRAFT)
+  originalFeePaise       Int                @default(20000)
+  discountPaise          Int                @default(0)
   feePaise               Int
-  projectTitle           String
-  techStack              String
-  problemStatement       String
-  existingCodeDisclosure String
-  aiUsageDisclosure      String
+  couponId               String?            @db.Uuid
+  couponCode             String?
+  ambassadorId           String?            @db.Uuid
+  referralCode           String?
+  projectTitle           String?
+  techStack              String?
+  problemStatement       String?
+  existingCodeDisclosure String?
+  aiUsageDisclosure      String?
   draftTokenHash         String?            @unique
   idempotencyKey         String?            @unique
   draftData              Json?
@@ -68,10 +86,70 @@ model Registration {
   payment      Payment?
   proposalFile ProposalFile?
   emailOutbox  EmailOutbox[]
+  coupon       Coupon?               @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  ambassador   Ambassador?           @relation(fields: [ambassadorId], references: [id], onDelete: SetNull)
+  commission   AmbassadorCommission?
 
   @@index([status])
   @@index([createdAt])
+  @@index([submittedAt])
   @@index([draftTokenHash])
+  @@index([couponId])
+  @@index([ambassadorId])
+}
+
+model Coupon {
+  id               String       @id @default(uuid()) @db.Uuid
+  code             String       @unique
+  discountType     DiscountType
+  discountValue    Int
+  maxDiscountPaise Int?
+  minFeePaise      Int?
+  maxUses          Int?
+  usedCount        Int          @default(0)
+  isActive         Boolean      @default(true)
+  expiresAt        DateTime?
+  description      String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  registrations Registration[]
+
+  @@index([isActive])
+  @@index([expiresAt])
+}
+
+model Ambassador {
+  id              String   @id @default(uuid()) @db.Uuid
+  referralCode    String   @unique
+  fullName        String
+  email           String   @unique
+  isActive        Boolean  @default(true)
+  commissionPaise Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  registrations Registration[]
+  commissions   AmbassadorCommission[]
+
+  @@index([isActive])
+}
+
+model AmbassadorCommission {
+  id             String           @id @default(uuid()) @db.Uuid
+  ambassadorId   String           @db.Uuid
+  registrationId String           @unique @db.Uuid
+  referralCode   String
+  amountPaise    Int
+  status         CommissionStatus @default(PENDING)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  ambassador   Ambassador   @relation(fields: [ambassadorId], references: [id], onDelete: Cascade)
+  registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@index([ambassadorId])
+  @@index([status])
 }
 
 model Participant {
@@ -84,8 +162,8 @@ model Participant {
   phone                    String
   normalizedPhone          String          @unique
   college                  String
-  githubUsername           String
-  normalizedGithubUsername String          @unique
+  githubUsername           String?
+  normalizedGithubUsername String?         @unique
   sortOrder                Int
 
   registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
@@ -95,19 +173,21 @@ model Participant {
 }
 
 model Payment {
-  id                   String        @id @default(uuid()) @db.Uuid
-  registrationId       String        @unique @db.Uuid
-  expectedPaise        Int
-  transactionReference String?
-  status               PaymentStatus @default(PENDING)
-  verifiedAt           DateTime?
-  verifiedBy           String?
-  note                 String?
-  createdAt            DateTime      @default(now())
+  id                         String        @id @default(uuid()) @db.Uuid
+  registrationId             String        @unique @db.Uuid
+  expectedPaise              Int
+  transactionReference       String?
+  activeTransactionReference String?       @unique
+  status                     PaymentStatus @default(PENDING)
+  verifiedAt                 DateTime?
+  verifiedBy                 String?
+  note                       String?
+  createdAt                  DateTime      @default(now())
 
   registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
 
   @@index([status])
+  @@index([transactionReference])
 }
 
 model ProposalFile {
@@ -141,6 +221,8 @@ model EmailOutbox {
 
   @@index([registrationId])
   @@index([status, nextRetryAt])
+  @@index([status, createdAt])
+  @@index([status, sentAt])
 }
 
 model RateLimit {

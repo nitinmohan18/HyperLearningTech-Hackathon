@@ -21,7 +21,7 @@ async function main() {
   console.log("Configuration audit:");
   console.log("- Sender (EMAIL_FROM):", sender);
   console.log("- Reply-To (EMAIL_REPLY_TO):", replyTo || "Not set (optional)");
-  console.log("- Owner (OWNER_EMAIL):", owner);
+  console.log("- Organiser (ORGANIZER_EMAIL):", owner);
   console.log("- Test Recipient:", testRecipient);
   console.log("- API Key Present:", Boolean(apiKey && apiKey.length > 5));
 

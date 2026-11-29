@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { event } from "@/data/event";
 import {
   ArrowRight,
   ShieldAlert,
@@ -126,14 +125,9 @@ export default function RulesPage() {
               <Link href="/faq" className="btn-secondary">
                 View FAQ
               </Link>
-              <a
-                href={event.registrationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary"
-              >
+              <Link href="/register" className="btn-primary">
                 Accept & Register <ArrowRight size={16} />
-              </a>
+              </Link>
             </div>
           </div>
         </div>

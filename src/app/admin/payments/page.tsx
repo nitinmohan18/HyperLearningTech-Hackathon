@@ -148,8 +148,21 @@ export default function PaymentsPage() {
                           {lead ? lead.email : ""}
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-semibold text-[#f0eae1]">
-                        ₹{r.feePaise / 100}
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-[#f0eae1]">
+                          ₹{(p?.expectedPaise ?? r.feePaise) / 100}
+                        </div>
+                        {r.discountPaise > 0 && (
+                          <div className="text-[10px] text-emerald-300 mt-0.5">
+                            Orig ₹{r.originalFeePaise / 100} · -{`₹${r.discountPaise / 100}`} (
+                            {r.couponCode ? `Coupon ${r.couponCode}` : `Referral ${r.referralCode}`})
+                          </div>
+                        )}
+                        {r.referralCode && (
+                          <div className="text-[10px] text-[#c89f6d] mt-0.5">
+                            Ref: {r.referralCode}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3 px-4">
                         <span className="font-mono text-xs bg-[#1f150f] px-2 py-1 rounded border border-sand-border/20 text-[#dfc4a2]">

@@ -257,7 +257,7 @@ export default function RegistrationsPage() {
                   <th className="py-3 px-4">Reg Number</th>
                   <th className="py-3 px-4">Participant / Team</th>
                   <th className="py-3 px-4">Type</th>
-                  <th className="py-3 px-4">Project Title</th>
+                  <th className="py-3 px-4">Proposal / Project</th>
                   <th className="py-3 px-4">Payment</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
@@ -289,7 +289,7 @@ export default function RegistrationsPage() {
                         </span>
                       </td>
                       <td className="py-3 px-4 max-w-[180px] truncate text-[#9e8e7c]">
-                        {r.projectTitle || "—"}
+                        {r.projectTitle || r.proposalFile?.originalName || "Skipped (Optional)"}
                       </td>
                       <td className="py-3 px-4">
                         <span
@@ -355,7 +355,24 @@ export default function RegistrationsPage() {
                   {selectedReg.registrationNumber} · {selectedReg.teamName || selectedReg.participants?.[0]?.fullName}
                 </h2>
                 <p className="text-xs text-[#9e8e7c] mt-1">
-                  Format: <span className="text-[#f0eae1] font-semibold">{selectedReg.type}</span> · Fee: ₹{selectedReg.feePaise / 100}
+                  Format: <span className="text-[#f0eae1] font-semibold">{selectedReg.type}</span> · Payable:{" "}
+                  <span className="text-[#c89f6d] font-semibold">
+                    ₹{(selectedReg.payment?.expectedPaise ?? selectedReg.feePaise) / 100}
+                  </span>
+                  {selectedReg.discountPaise > 0 && (
+                    <span className="ml-2 text-emerald-300">
+                      (Orig ₹{selectedReg.originalFeePaise / 100},{" "}
+                      {selectedReg.couponCode
+                        ? `Coupon ${selectedReg.couponCode}`
+                        : `Referral ${selectedReg.referralCode}`}
+                      : -₹{selectedReg.discountPaise / 100})
+                    </span>
+                  )}
+                  {selectedReg.referralCode && (
+                    <span className="ml-2 text-[#e0b885]">
+                      · Ambassador: {selectedReg.referralCode}
+                    </span>
+                  )}
                 </p>
               </div>
               <button
@@ -412,14 +429,18 @@ export default function RegistrationsPage() {
                     <div className="text-[#9e8e7c]">College: <span className="text-[#f0eae1]">{p.college}</span></div>
                     <div className="text-[#9e8e7c] flex items-center gap-1.5 pt-1">
                       GitHub:{" "}
-                      <a
-                        href={`https://github.com/${p.githubUsername}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[#c89f6d] hover:underline flex items-center gap-1"
-                      >
-                        @{p.githubUsername} <ExternalLink size={11} />
-                      </a>
+                      {p.githubUsername ? (
+                        <a
+                          href={`https://github.com/${p.githubUsername}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[#c89f6d] hover:underline flex items-center gap-1"
+                        >
+                          @{p.githubUsername} <ExternalLink size={11} />
+                        </a>
+                      ) : (
+                        <span className="text-[#78685a]">Not provided</span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -429,40 +450,52 @@ export default function RegistrationsPage() {
             {/* Project Proposal & Deck */}
             <div className="mt-6">
               <h3 className="font-serif text-base font-normal text-[#f0eae1] border-b border-sand-border/15 pb-2">
-                Project Information
+                Project Proposal
               </h3>
               <div className="mt-3 space-y-3 font-mono text-xs">
-                <div>
-                  <span className="text-[#8e7a68] uppercase text-[10px]">Project Title:</span>
-                  <p className="text-[#f0eae1] font-serif text-base mt-0.5">{selectedReg.projectTitle}</p>
-                </div>
-                <div>
-                  <span className="text-[#8e7a68] uppercase text-[10px]">Technology Stack:</span>
-                  <p className="text-[#dfc4a2] mt-0.5">{selectedReg.techStack}</p>
-                </div>
-                <div>
-                  <span className="text-[#8e7a68] uppercase text-[10px]">Problem Statement:</span>
-                  <p className="text-[#9e8e7c] mt-0.5 leading-relaxed bg-[#160f0a] p-3 rounded-lg border border-sand-border/10">
-                    {selectedReg.problemStatement}
-                  </p>
-                </div>
-                <div className="grid sm:grid-cols-2 gap-3">
+                {selectedReg.projectTitle && (
                   <div>
-                    <span className="text-[#8e7a68] uppercase text-[10px]">Existing Code Disclosure:</span>
-                    <p className="text-[#9e8e7c] mt-0.5 bg-[#160f0a] p-2 rounded-lg border border-sand-border/10">
-                      {selectedReg.existingCodeDisclosure}
+                    <span className="text-[#8e7a68] uppercase text-[10px]">Project Title:</span>
+                    <p className="text-[#f0eae1] font-serif text-base mt-0.5">{selectedReg.projectTitle}</p>
+                  </div>
+                )}
+                {selectedReg.techStack && (
+                  <div>
+                    <span className="text-[#8e7a68] uppercase text-[10px]">Technology Stack:</span>
+                    <p className="text-[#dfc4a2] mt-0.5">{selectedReg.techStack}</p>
+                  </div>
+                )}
+                {selectedReg.problemStatement && (
+                  <div>
+                    <span className="text-[#8e7a68] uppercase text-[10px]">Problem Statement:</span>
+                    <p className="text-[#9e8e7c] mt-0.5 leading-relaxed bg-[#160f0a] p-3 rounded-lg border border-sand-border/10">
+                      {selectedReg.problemStatement}
                     </p>
                   </div>
-                  <div>
-                    <span className="text-[#8e7a68] uppercase text-[10px]">AI Usage Disclosure:</span>
-                    <p className="text-[#9e8e7c] mt-0.5 bg-[#160f0a] p-2 rounded-lg border border-sand-border/10">
-                      {selectedReg.aiUsageDisclosure}
-                    </p>
+                )}
+                {(selectedReg.existingCodeDisclosure || selectedReg.aiUsageDisclosure) && (
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {selectedReg.existingCodeDisclosure && (
+                      <div>
+                        <span className="text-[#8e7a68] uppercase text-[10px]">Existing Code Disclosure:</span>
+                        <p className="text-[#9e8e7c] mt-0.5 bg-[#160f0a] p-2 rounded-lg border border-sand-border/10">
+                          {selectedReg.existingCodeDisclosure}
+                        </p>
+                      </div>
+                    )}
+                    {selectedReg.aiUsageDisclosure && (
+                      <div>
+                        <span className="text-[#8e7a68] uppercase text-[10px]">AI Usage Disclosure:</span>
+                        <p className="text-[#9e8e7c] mt-0.5 bg-[#160f0a] p-2 rounded-lg border border-sand-border/10">
+                          {selectedReg.aiUsageDisclosure}
+                        </p>
+                      </div>
+                    )}
                   </div>
-                </div>
+                )}
 
                 {/* Attached Proposal File */}
-                {selectedReg.proposalFile && (
+                {selectedReg.proposalFile ? (
                   <div className="mt-3 flex items-center justify-between rounded-xl border border-[#c89f6d]/30 bg-[#1c140d]/70 p-3">
                     <div className="flex items-center gap-3">
                       <FileDown size={20} className="text-[#c89f6d]" />
@@ -480,6 +513,12 @@ export default function RegistrationsPage() {
                       Download Signed URL
                     </button>
                   </div>
+                ) : (
+                  !selectedReg.projectTitle && (
+                    <p className="text-[#8e7a68]">
+                      No proposal uploaded during registration (optional — team may submit later via admin@hyperlearningtech.in).
+                    </p>
+                  )
                 )}
               </div>
             </div>

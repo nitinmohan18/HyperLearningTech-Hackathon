@@ -5,6 +5,7 @@ export const EVENT_DETAILS = {
   registrationDeadline: "25 December 2026",
   soloFeePaise: 20000, // Unified flat ₹200 Squad fee
   squadFeePaise: 20000, // ₹200
+  referralDiscountPercent: 10, // 10% instant discount (₹20 off ₹200 -> ₹180)
   soloFeeFormatted: "₹200",
   squadFeeFormatted: "₹200",
   minSquadSize: 1,
@@ -31,4 +32,13 @@ export const RATE_LIMITS = {
   DRAFT_SAVE: { points: 60, windowSeconds: 60 }, // 60 updates per min
   FINAL_SUBMIT: { points: 10, windowSeconds: 60 }, // 10 submit attempts per min
   UPLOAD_REQUEST: { points: 10, windowSeconds: 60 }, // 10 upload urls per min
+  GITHUB_SEARCH: { points: 40, windowSeconds: 60 }, // 40 github lookups per min
+  COUPON_VALIDATE: { points: 20, windowSeconds: 60 }, // 20 coupon validations per min
+  REFERRAL_VALIDATE: { points: 20, windowSeconds: 60 }, // 20 referral validations per min
+} as const;
+
+export const EMAIL_QUOTA = {
+  DAILY_LIMIT: 100, // Resend free tier: 100 emails/day
+  MONTHLY_LIMIT: 3000, // Resend free tier: 3,000 emails/month
+  PARTICIPANT_RESERVE: 10, // Reserve last 10 daily slots for participant-facing emails
 } as const;

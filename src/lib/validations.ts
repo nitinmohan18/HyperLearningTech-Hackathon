@@ -16,6 +16,33 @@ export function normalizeGithub(username: string): string {
 }
 
 /**
+ * Clean GitHub username for display/API lookup while preserving case.
+ */
+export function cleanGithubUsername(username: string): string {
+  return username.trim().replace(/^@+/, "");
+}
+
+/**
+ * Extract up to 10 Indian mobile digits from typed or pasted input (supports +91, 91, or leading 0).
+ */
+export function extractIndianMobileDigits(raw: string): string {
+  const trimmed = raw.trim();
+  const hasPlus91 = /^\+91/.test(trimmed);
+  const digits = trimmed.replace(/\D/g, "");
+
+  if (hasPlus91) {
+    return digits.slice(2, 12);
+  }
+  if (digits.length >= 12 && digits.startsWith("91")) {
+    return digits.slice(2, 12);
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return digits.slice(1, 11);
+  }
+  return digits.slice(0, 10);
+}
+
+/**
  * Normalise phone number to standard international format (e.g. +91XXXXXXXXXX for Indian numbers).
  */
 export function normalizePhone(phone: string): string {
@@ -46,49 +73,156 @@ export function normalizePhone(phone: string): string {
   return `+${cleaned}`;
 }
 
+export const FullNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Full name must be at least 2 characters")
+  .max(100, "Full name must be at most 100 characters")
+  .refine(
+    (val) => /[\p{L}]/u.test(val) && /^[\p{L}\p{M}\p{N}\s.'\-,()]+$/u.test(val),
+    "Enter a valid full name using letters and standard punctuation"
+  );
+
+export const CollegeSchema = z
+  .string()
+  .trim()
+  .min(2, "College / Organisation must be at least 2 characters")
+  .max(150, "College / Organisation must be at most 150 characters")
+  .refine(
+    (val) => /[\p{L}\p{N}]/u.test(val),
+    "Enter a valid college or organisation name"
+  );
+
 export const GithubUsernameSchema = z
   .string()
-  .min(1, "GitHub username is required")
-  .max(39, "GitHub username must be at most 39 characters")
-  .regex(/^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/, "Invalid GitHub username format");
+  .trim()
+  .transform((val) => val.replace(/^@+/, ""))
+  .pipe(
+    z
+      .string()
+      .min(1, "GitHub username is required")
+      .max(39, "GitHub username must be at most 39 characters")
+      .regex(
+        /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/,
+        "Invalid GitHub username (letters, numbers, and single hyphens only)"
+      )
+  );
 
 export const PhoneSchema = z
   .string()
-  .min(7, "Phone number is too short")
+  .trim()
+  .min(10, "Enter a 10-digit Indian mobile number")
   .max(20, "Phone number is too long")
   .refine((val) => {
     const normalized = normalizePhone(val);
-    return /^\+[1-9]\d{6,14}$/.test(normalized);
-  }, "Invalid phone number format. Include country code or a valid 10-digit Indian mobile.");
+    return /^\+91[6-9]\d{9}$/.test(normalized);
+  }, "Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9");
 
 export const EmailSchema = z
   .string()
-  .email("Invalid email address")
+  .trim()
+  .email("Enter a valid email address")
   .max(254, "Email address is too long");
 
+export const TeamNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Team name must be at least 2 characters")
+  .max(80, "Team name must be at most 80 characters")
+  .refine(
+    (val) => /[\p{L}\p{N}]/u.test(val),
+    "Team name must contain at least one letter or number"
+  );
+
+export const ProjectTitleSchema = z
+  .string()
+  .trim()
+  .min(3, "Project title must be at least 3 characters")
+  .max(120, "Project title must be at most 120 characters")
+  .refine(
+    (val) => /[\p{L}\p{N}]/u.test(val),
+    "Enter a valid project title"
+  );
+
+export const TechStackSchema = z
+  .string()
+  .trim()
+  .min(2, "Planned technology stack must be at least 2 characters")
+  .max(200, "Planned technology stack must be at most 200 characters");
+
+export const ProblemStatementSchema = z
+  .string()
+  .trim()
+  .min(10, "Problem statement must be at least 10 characters")
+  .max(4000, "Problem statement must be at most 4000 characters");
+
+export const DisclosureSchema = z
+  .string()
+  .trim()
+  .min(1, "Please provide a disclosure ('None' if not applicable)")
+  .max(2500, "Disclosure must be at most 2500 characters");
+
+export const TransactionReferenceSchema = z
+  .string()
+  .trim()
+  .min(8, "UPI UTR / Transaction Reference must be at least 8 characters")
+  .max(40, "UPI UTR / Transaction Reference must be at most 40 characters")
+  .regex(
+    /^(?=.*\d)[A-Za-z0-9][A-Za-z0-9_-]{7,39}$/,
+    "Enter a valid UPI UTR / transaction reference (8–40 characters, includes digits, no spaces)"
+  );
+
+export const CouponCodeSchema = z
+  .string()
+  .trim()
+  .transform((val) => val.toUpperCase())
+  .pipe(
+    z
+      .string()
+      .min(3, "Coupon code must be at least 3 characters")
+      .max(32, "Coupon code must be at most 32 characters")
+      .regex(/^[A-Z0-9][A-Z0-9_-]*$/, "Coupon code can only contain letters, numbers, hyphens, and underscores")
+  );
+
+export const ReferralCodeSchema = z
+  .string()
+  .trim()
+  .transform((val) => val.toUpperCase())
+  .pipe(
+    z
+      .string()
+      .min(4, "Referral code must be at least 4 characters")
+      .max(32, "Referral code must be at most 32 characters")
+      .regex(/^[A-Z0-9][A-Z0-9_-]*$/, "Referral code can only contain letters, numbers, hyphens, and underscores")
+  );
+
+const emptyStringToNull = (val: unknown) =>
+  typeof val === "string" && val.trim() === "" ? null : val;
+
 export const ParticipantInputSchema = z.object({
-  fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(100),
+  fullName: FullNameSchema,
   email: EmailSchema,
   phone: PhoneSchema,
-  college: z.string().trim().min(2, "College/Organisation must be at least 2 characters").max(150),
-  githubUsername: GithubUsernameSchema,
+  college: CollegeSchema,
+  githubUsername: z.preprocess(emptyStringToNull, GithubUsernameSchema.optional().nullable()),
   role: z.enum(["LEADER", "MEMBER"]).default("MEMBER"),
   sortOrder: z.number().int().min(0).max(4).default(0),
 });
 
 export const RegistrationSubmitSchema = z.object({
   type: z.enum(["SOLO", "SQUAD"]),
-  teamName: z
-    .string()
-    .trim()
-    .min(2, "Team name must be at least 2 characters")
-    .max(80, "Team name must be at most 80 characters"),
-  projectTitle: z.string().trim().min(3, "Project title must be at least 3 characters").max(120),
-  techStack: z.string().trim().min(2, "Tech stack must be at least 2 characters").max(200),
-  problemStatement: z.string().trim().min(10, "Problem statement must be at least 10 characters").max(4000),
-  existingCodeDisclosure: z.string().trim().min(1, "Please provide existing code disclosure ('None' if scratch)").max(2500),
-  aiUsageDisclosure: z.string().trim().min(1, "Please declare AI usage").max(2500),
-  transactionReference: z.string().trim().max(100).optional().nullable(),
+  teamName: TeamNameSchema,
+  projectTitle: z.preprocess(emptyStringToNull, ProjectTitleSchema.optional().nullable()),
+  techStack: z.preprocess(emptyStringToNull, TechStackSchema.optional().nullable()),
+  problemStatement: z.preprocess(emptyStringToNull, ProblemStatementSchema.optional().nullable()),
+  existingCodeDisclosure: z.preprocess(emptyStringToNull, DisclosureSchema.optional().nullable()),
+  aiUsageDisclosure: z.preprocess(emptyStringToNull, DisclosureSchema.optional().nullable()),
+  couponCode: z.preprocess(emptyStringToNull, CouponCodeSchema.optional().nullable()),
+  referralCode: z.preprocess(emptyStringToNull, ReferralCodeSchema.optional().nullable()),
+  transactionReference: TransactionReferenceSchema,
+  consentAccepted: z.literal(true, {
+    error: "Please accept the integrity and consent declaration",
+  }),
   proposalFileId: z.string().uuid().optional().nullable(),
   proposal: z.object({
     storageKey: z
@@ -97,6 +231,7 @@ export const RegistrationSubmitSchema = z.object({
       .regex(/^proposals\/uploads\/[a-f0-9]{32,64}\.(pdf|pptx)$/i, "Invalid proposal storage key format"),
     originalName: z.string().trim().min(1).max(255),
   }).optional().nullable(),
+  turnstileToken: z.preprocess(emptyStringToNull, z.string().trim().max(2048).optional().nullable()),
   idempotencyKey: z.string().trim().min(8).max(128).optional().nullable(),
   participants: z.array(ParticipantInputSchema),
 }).superRefine((data, ctx) => {
@@ -127,7 +262,7 @@ export const RegistrationSubmitSchema = z.object({
     }
   }
 
-  // Check intra-registration duplicates
+  // Check intra-registration duplicates & leader GitHub requirement
   const emails = new Set<string>();
   const phones = new Set<string>();
   const githubs = new Set<string>();
@@ -135,7 +270,15 @@ export const RegistrationSubmitSchema = z.object({
   data.participants.forEach((p, idx) => {
     const normEmail = normalizeEmail(p.email);
     const normPhone = normalizePhone(p.phone);
-    const normGithub = normalizeGithub(p.githubUsername);
+    const hasGithub = typeof p.githubUsername === "string" && p.githubUsername.trim().length > 0;
+
+    if (idx === 0 && !hasGithub) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["participants", 0, "githubUsername"],
+        message: "Team Leader's GitHub username is required",
+      });
+    }
 
     if (emails.has(normEmail)) {
       ctx.addIssue({
@@ -155,14 +298,17 @@ export const RegistrationSubmitSchema = z.object({
     }
     phones.add(normPhone);
 
-    if (githubs.has(normGithub)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["participants", idx, "githubUsername"],
-        message: `GitHub username '${p.githubUsername}' is duplicated within this registration`,
-      });
+    if (hasGithub) {
+      const normGithub = normalizeGithub(p.githubUsername!);
+      if (githubs.has(normGithub)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["participants", idx, "githubUsername"],
+          message: `GitHub username '${p.githubUsername}' is duplicated within this registration`,
+        });
+      }
+      githubs.add(normGithub);
     }
-    githubs.add(normGithub);
   });
 });
 

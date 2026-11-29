@@ -14,7 +14,7 @@ export const campusAmbassadorData = {
   title: "Bring Winter Hackathon ’26",
   titleAccent: "to your network.",
   heroCopy:
-    "Share Winter Hackathon ’26, refer teams on Unstop, and earn cash prizes. Free to join and open to everyone.",
+    "Share Winter Hackathon ’26 with your unique registration referral link, give teams 10% OFF, and earn cash prizes. Free to join and open to everyone.",
   highlights: [
     { label: "Hackathon", value: "26–27 Dec 2026" },
     { label: "Closes", value: "25 Dec 2026" },
@@ -28,16 +28,18 @@ export const campusAmbassadorData = {
   ],
   responsibilities: [
     {
-      title: "Share the Link",
-      description: "Post the official link and posters in your groups.",
+      title: "Share Your Referral Link",
+      description:
+        "Post your official registration link (hackathon.hyperlearningtech.in/register?ref=HLTCA...) and posters in your groups.",
     },
     {
-      title: "Send to Unstop",
-      description: "Teams register and pay on Unstop only. Never collect money.",
+      title: "Send to Official Portal",
+      description:
+        "Teams register and pay directly on hackathon.hyperlearningtech.in/register. Never collect money yourself.",
     },
     {
       title: "Log Referrals",
-      description: "Submit your referred teams using your private link.",
+      description: "Submit your referred teams using your private ambassador link.",
     },
     {
       title: "Share Real Info",
@@ -50,8 +52,9 @@ export const campusAmbassadorData = {
       description: "Earn cash for every verified paid team.",
     },
     {
-      title: "ID & Promo Kit",
-      description: "Get an official ID, posters, and referral link.",
+      title: "ID & Referral Link",
+      description:
+        "Get an official HLTCA ID, promo posters, and a unique 10% OFF registration link.",
     },
     {
       title: "Certificate",
@@ -64,9 +67,17 @@ export const campusAmbassadorData = {
   ],
   workflowSteps: [
     { step: "01", title: "Apply", detail: "Fill the short form to apply." },
-    { step: "02", title: "Get Approved", detail: "We email your ID and private link." },
-    { step: "03", title: "Teams Join", detail: "Teams register and pay on Unstop." },
-    { step: "04", title: "Earn Rewards", detail: "Log teams. We verify and pay out." },
+    {
+      step: "02",
+      title: "Get Approved",
+      detail: "We email your HLTCA ID and shareable /register?ref= link.",
+    },
+    {
+      step: "03",
+      title: "Teams Join",
+      detail: "Teams register via your link on our portal and get 10% OFF.",
+    },
+    { step: "04", title: "Earn Rewards", detail: "We verify payments and pay out commissions." },
   ],
   faqs: [
     {
@@ -79,11 +90,13 @@ export const campusAmbassadorData = {
     },
     {
       question: "How do teams register?",
-      answer: "Teams register and pay directly on Unstop. Never collect fees yourself.",
+      answer:
+        "Teams register and pay directly on our official portal (hackathon.hyperlearningtech.in/register) using your referral link or HLTCA code. Never collect fees yourself.",
     },
     {
       question: "What counts as a valid referral?",
-      answer: "One paid, non-refunded team registration verified on Unstop.",
+      answer:
+        "One paid, payment-verified team registration attributed to your referral code.",
     },
     {
       question: "Is there a minimum target?",
@@ -100,15 +113,15 @@ export const campusAmbassadorData = {
       title: "1. Eligibility",
       points: [
         "Open to anyone (18+ preferred).",
-        "We review applications manually and email approved ambassadors their ID and referral link.",
+        "We review applications manually and email approved ambassadors their HLTCA ID and shareable registration referral link.",
       ],
     },
     {
       id: "conduct",
       title: "2. Rules",
       points: [
-        "Never collect fees from participants. All payments happen on Unstop.",
-        "Use only official posters and links. No spam or false promises.",
+        "Never collect fees from participants. All payments happen on hackathon.hyperlearningtech.in/register.",
+        "Use only official posters and referral links. No spam or false promises.",
         "Breaking these rules leads to removal from the program.",
       ],
     },
@@ -116,9 +129,9 @@ export const campusAmbassadorData = {
       id: "attribution",
       title: "3. Referral Checks",
       points: [
-        "One paid, non-refunded Unstop team equals one valid referral.",
-        "Claims are checked against official Unstop records.",
-        "Duplicate, unpaid, or refunded teams are not counted.",
+        "One paid, payment-verified team registration equals one valid referral.",
+        "Referral attribution and commissions are recorded only after payment verification against official registration records.",
+        "Duplicate, unpaid, or rejected registrations are not counted.",
       ],
     },
     {

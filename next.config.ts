@@ -30,6 +30,10 @@ const securityHeaders = [
     value: "1; mode=block",
   },
   {
+    key: "X-Permitted-Cross-Domain-Policies",
+    value: "none",
+  },
+  {
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
@@ -47,6 +51,13 @@ const securityHeaders = [
   },
 ];
 
+const noStoreHeaders = [
+  {
+    key: "Cache-Control",
+    value: "no-store, no-cache, must-revalidate, proxy-revalidate",
+  },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   async headers() {
@@ -54,6 +65,10 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/api/(admin|registrations|coupons|referrals|cron)/(.*)",
+        headers: noStoreHeaders,
       },
     ];
   },

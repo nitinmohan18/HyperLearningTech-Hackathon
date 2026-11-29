@@ -257,14 +257,12 @@ function VolumeBackCover({
         >
           {ctaLabel} <ArrowRight size={12} />
         </Link>
-        <a
-          href={event.registrationUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+        <Link
+          href="/register"
           className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#1e140d] px-5 py-2 font-mono text-[11px] font-semibold text-[#f5efe5] hover:bg-[#322116]"
         >
           Register Now <ArrowRight size={12} />
-        </a>
+        </Link>
       </div>
     </div>
   );

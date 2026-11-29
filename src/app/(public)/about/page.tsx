@@ -79,14 +79,9 @@ export default function AboutPage() {
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-4">
-              <a
-                href={event.registrationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary"
-              >
+              <Link href="/register" className="btn-primary">
                 Register for Hackathon →
-              </a>
+              </Link>
               <Link href="/rules" className="btn-secondary">
                 Read Competition Rules
               </Link>

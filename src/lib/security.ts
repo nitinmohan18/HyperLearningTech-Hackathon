@@ -104,44 +104,35 @@ export async function checkRateLimit(
   const expireAt = new Date(now.getTime() + windowSeconds * 1000);
 
   try {
-    // Atomic upsert with Postgres
-    const record = await prisma.rateLimit.upsert({
-      where: { key },
-      create: {
-        key,
-        points: 1,
-        expireAt,
-      },
-      update: {
-        points: {
-          increment: 1,
-        },
-      },
-    });
+    // Single-statement atomic PostgreSQL upsert + conditional window reset
+    const rows = await prisma.$queryRaw<Array<{ points: number; expireAt: Date }>>`
+      INSERT INTO "RateLimit" ("key", "points", "expireAt", "createdAt", "updatedAt")
+      VALUES (${key}, 1, ${expireAt}, ${now}, ${now})
+      ON CONFLICT ("key") DO UPDATE
+      SET
+        "points" = CASE
+          WHEN "RateLimit"."expireAt" < ${now} THEN 1
+          ELSE "RateLimit"."points" + 1
+        END,
+        "expireAt" = CASE
+          WHEN "RateLimit"."expireAt" < ${now} THEN ${expireAt}
+          ELSE "RateLimit"."expireAt"
+        END,
+        "updatedAt" = ${now}
+      RETURNING "points", "expireAt"
+    `;
 
-    // If existing record was expired, reset it
-    if (record.expireAt < now) {
-      const resetRecord = await prisma.rateLimit.update({
-        where: { key },
-        data: {
-          points: 1,
-          expireAt,
-        },
-      });
-      return {
-        allowed: true,
-        remaining: maxPoints - 1,
-        resetAt: resetRecord.expireAt,
-      };
-    }
+    const row = rows[0];
+    const points = Number(row?.points ?? 1);
+    const resolvedExpireAt = row?.expireAt ? new Date(row.expireAt) : expireAt;
 
-    const allowed = record.points <= maxPoints;
-    const remaining = Math.max(0, maxPoints - record.points);
+    const allowed = points <= maxPoints;
+    const remaining = Math.max(0, maxPoints - points);
 
     return {
       allowed,
       remaining,
-      resetAt: record.expireAt,
+      resetAt: resolvedExpireAt,
     };
   } catch (error) {
     // Fallback gracefully on transient DB error, logging safe error

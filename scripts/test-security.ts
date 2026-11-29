@@ -11,7 +11,30 @@ import {
   AdminPaymentVerifySchema,
   AdminPaymentRejectSchema,
   RegistrationSubmitSchema,
+  CouponCodeSchema,
+  ReferralCodeSchema,
 } from "../src/lib/validations";
+import {
+  renderParticipantAckHtml,
+  renderOwnerNotificationHtml,
+  renderSpotConfirmedHtml,
+  getOrganizerEmails,
+} from "../src/lib/email-outbox";
+import { searchGithubUsers, verifyGithubUserExists } from "../src/lib/github";
+import {
+  calculateCouponDiscountPaise,
+  calculateReferralDiscountPaise,
+  couponRequiresActiveReferral,
+  resolvePaymentQrAsset,
+  formatPaise,
+} from "../src/lib/coupons";
+import {
+  getPrismaRuntimeEnvironment,
+  getValidatedDatabaseUrl,
+} from "../src/lib/prisma";
+import { verifyTurnstileToken } from "../src/lib/turnstile";
+import { validateProposalBuffer } from "../src/lib/file-validator";
+import JSZip from "jszip";
 
 let passed = 0;
 let failed = 0;
@@ -156,6 +179,8 @@ async function runSecurityTests() {
       problemStatement: "A comprehensive problem statement for the hackathon application.",
       existingCodeDisclosure: "None",
       aiUsageDisclosure: "None",
+      transactionReference: "432109876543",
+      consentAccepted: true as const,
       participants: [
         {
           fullName: "Alice Security",
@@ -226,6 +251,614 @@ async function runSecurityTests() {
 
     const giantNoteReject = AdminPaymentRejectSchema.safeParse({ note: "a".repeat(1001) });
     assert(!giantNoteReject.success, "AdminPaymentRejectSchema rejects reject notes longer than 1000 characters");
+  }
+
+  // SECTION 7: Email Template HTML Escaping (XSS Prevention)
+  console.log("\nSection 7: Email Template HTML Escaping (XSS Prevention)");
+  {
+    const xssPayload = '<img src=x onerror="alert(1)"><script>evil()</script>';
+    const ack = renderParticipantAckHtml({
+      registrationNumber: "HLT-W26-TEST1",
+      type: "SQUAD",
+      teamName: xssPayload,
+      leaderName: xssPayload,
+      feeFormatted: "₹200",
+      transactionReference: xssPayload,
+    });
+    assert(!ack.html.includes("<script>") && !ack.html.includes("<img src=x"), "renderParticipantAckHtml escapes HTML/script tags");
+
+    const owner = renderOwnerNotificationHtml({
+      registrationNumber: "HLT-W26-TEST1",
+      type: "SQUAD",
+      teamName: xssPayload,
+      feeFormatted: "₹200",
+      submittedAt: new Date().toISOString(),
+      projectTitle: xssPayload,
+      techStack: xssPayload,
+      problemStatement: xssPayload,
+      transactionReference: xssPayload,
+      proposalFileName: xssPayload,
+      participants: [
+        {
+          fullName: xssPayload,
+          email: "test@example.com",
+          phone: "+919876543210",
+          college: xssPayload,
+          githubUsername: "safeuser",
+          role: "LEADER",
+        },
+      ],
+      adminUrl: "https://hackathon.hyperlearningtech.in/admin/registrations",
+    });
+    assert(!owner.html.includes("<script>") && !owner.html.includes("<img src=x"), "renderOwnerNotificationHtml escapes HTML/script tags");
+
+    const confirmed = renderSpotConfirmedHtml({
+      registrationNumber: "HLT-W26-TEST1",
+      type: "SQUAD",
+      teamName: xssPayload,
+      leaderName: xssPayload,
+    });
+    assert(!confirmed.html.includes("<script>") && !confirmed.html.includes("<img src=x"), "renderSpotConfirmedHtml escapes HTML/script tags");
+
+    const ownerNoProposal = renderOwnerNotificationHtml({
+      registrationNumber: "HLT-W26-TEST2",
+      type: "SQUAD",
+      teamName: "Minimal Squad",
+      feeFormatted: "₹200",
+      submittedAt: new Date().toISOString(),
+      projectTitle: null,
+      techStack: null,
+      problemStatement: null,
+      transactionReference: "432109876543",
+      proposalFileName: null,
+      participants: [
+        {
+          fullName: "Test Lead",
+          email: "lead@example.com",
+          phone: "+919876543210",
+          college: "Test College",
+          githubUsername: "testlead",
+          role: "LEADER",
+        },
+        {
+          fullName: "Optional Member",
+          email: "member@example.com",
+          phone: "+919876543211",
+          college: "Test College",
+          githubUsername: null,
+          role: "MEMBER",
+        },
+      ],
+      adminUrl: "https://hackathon.hyperlearningtech.in/admin/registrations",
+    });
+    assert(
+      !ownerNoProposal.html.includes("null") &&
+        !ownerNoProposal.text.includes("@null") &&
+        ownerNoProposal.html.includes("Not provided") &&
+        ownerNoProposal.html.includes("No proposal uploaded at registration"),
+      "renderOwnerNotificationHtml handles missing proposal and optional null member GitHub cleanly"
+    );
+  }
+
+  // SECTION 8: Registration Input Validation Hardening
+  console.log("\nSection 8: Registration Input Validation Hardening");
+  {
+    const baseValid = {
+      type: "SQUAD" as const,
+      teamName: "Valid Team",
+      projectTitle: "Secure App",
+      techStack: "Next.js, TypeScript",
+      problemStatement: "Comprehensive security validation for registrations.",
+      existingCodeDisclosure: "None",
+      aiUsageDisclosure: "None",
+      transactionReference: "432109876543",
+      consentAccepted: true as const,
+      participants: [
+        {
+          fullName: "Alice Security",
+          email: "alice@example.com",
+          phone: "9876543210",
+          college: "IIT Bombay",
+          githubUsername: "alicesec",
+          role: "LEADER" as const,
+          sortOrder: 0,
+        },
+      ],
+    };
+
+    assert(RegistrationSubmitSchema.safeParse(baseValid).success, "Accepts valid 10-digit Indian mobile, UTR, and consent");
+    assert(
+      !RegistrationSubmitSchema.safeParse({ ...baseValid, consentAccepted: false }).success,
+      "Rejects submission without integrity consent acceptance"
+    );
+    assert(
+      !RegistrationSubmitSchema.safeParse({ ...baseValid, transactionReference: "bad" }).success,
+      "Rejects malformed or short UTR transaction reference"
+    );
+    assert(
+      !RegistrationSubmitSchema.safeParse({
+        ...baseValid,
+        participants: [{ ...baseValid.participants[0], phone: "+15552345678" }],
+      }).success,
+      "Rejects non-Indian mobile numbers on registration"
+    );
+    assert(
+      !RegistrationSubmitSchema.safeParse({
+        ...baseValid,
+        participants: [{ ...baseValid.participants[0], phone: "5123456789" }],
+      }).success,
+      "Rejects Indian mobile numbers not starting with 6-9"
+    );
+    assert(
+      !RegistrationSubmitSchema.safeParse({ ...baseValid, teamName: "   " }).success,
+      "Rejects whitespace-only team names"
+    );
+
+    const noProposalValid = {
+      type: "SQUAD" as const,
+      teamName: "Optional Proposal Team",
+      transactionReference: "432109876543",
+      consentAccepted: true as const,
+      participants: baseValid.participants,
+    };
+    assert(
+      RegistrationSubmitSchema.safeParse(noProposalValid).success,
+      "Accepts registration without optional project fields or proposal file"
+    );
+
+    const emptyStringsValid = {
+      ...noProposalValid,
+      projectTitle: "",
+      techStack: "   ",
+      problemStatement: "",
+      existingCodeDisclosure: "",
+      aiUsageDisclosure: "",
+    };
+    assert(
+      RegistrationSubmitSchema.safeParse(emptyStringsValid).success,
+      "Normalizes omitted/blank optional project fields cleanly"
+    );
+
+    const missingLeaderGithub = RegistrationSubmitSchema.safeParse({
+      ...noProposalValid,
+      participants: [{ ...baseValid.participants[0], githubUsername: "" }],
+    });
+    assert(!missingLeaderGithub.success, "Rejects registration when Team Leader omits mandatory GitHub username");
+
+    const optionalMemberNullGithub = RegistrationSubmitSchema.safeParse({
+      ...noProposalValid,
+      participants: [
+        baseValid.participants[0],
+        {
+          fullName: "Member Two",
+          email: "m2@example.com",
+          phone: "9876543211",
+          college: "IIT Delhi",
+          githubUsername: null,
+          role: "MEMBER" as const,
+          sortOrder: 1,
+        },
+        {
+          fullName: "Member Three",
+          email: "m3@example.com",
+          phone: "9876543212",
+          college: "IIT Delhi",
+          githubUsername: "",
+          role: "MEMBER" as const,
+          sortOrder: 2,
+        },
+      ],
+    });
+    assert(
+      optionalMemberNullGithub.success &&
+        optionalMemberNullGithub.data.participants[1].githubUsername === null &&
+        optionalMemberNullGithub.data.participants[2].githubUsername === null,
+      "Accepts squad members without GitHub handles (normalizes empty/null without placeholders)"
+    );
+
+    const dupMemberGithub = RegistrationSubmitSchema.safeParse({
+      ...noProposalValid,
+      participants: [
+        baseValid.participants[0],
+        {
+          fullName: "Member Two",
+          email: "m2@example.com",
+          phone: "9876543211",
+          college: "IIT Delhi",
+          githubUsername: "ALICESEC",
+          role: "MEMBER" as const,
+          sortOrder: 1,
+        },
+      ],
+    });
+    assert(!dupMemberGithub.success, "Rejects duplicate non-null member GitHub username case-insensitively");
+  }
+
+  // SECTION 9: GitHub Search & Account Existence Helper Resilience
+  console.log("\nSection 9: GitHub Search & Account Existence Helper Resilience");
+  {
+    const originalFetch = globalThis.fetch;
+    try {
+      // Short queries (< 3 chars) return empty without network call
+      let shortFetchCalls = 0;
+      globalThis.fetch = (async () => {
+        shortFetchCalls++;
+        return new Response("{}", { status: 200 });
+      }) as typeof fetch;
+      const shortRes1 = await searchGithubUsers("a");
+      const shortRes2 = await searchGithubUsers("ab");
+      assert(
+        shortRes1.users.length === 0 &&
+          shortRes2.users.length === 0 &&
+          !shortRes2.degraded &&
+          shortFetchCalls === 0,
+        "Short (<3 char) GitHub queries return empty immediately without API calls"
+      );
+
+      // Search prioritizes exact login match
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({
+            items: [
+              { login: "octocat-pro", avatar_url: "https://avatars.githubusercontent.com/u/2", html_url: "https://github.com/octocat-pro" },
+              { login: "OctoCat", avatar_url: "https://avatars.githubusercontent.com/u/1", name: "The Octocat", html_url: "https://github.com/OctoCat" },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )) as typeof fetch;
+
+      const searchRes = await searchGithubUsers("octocat");
+      assert(
+        searchRes.users[0]?.login === "OctoCat" && searchRes.users[0]?.name === "The Octocat",
+        "GitHub search prioritizes exact username match and preserves profile name"
+      );
+
+      // Exact verify: 200 -> exists: true
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({
+            login: "torvalds",
+            avatar_url: "https://avatars.githubusercontent.com/u/1024025",
+            name: "Linus Torvalds",
+            html_url: "https://github.com/torvalds",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )) as typeof fetch;
+      const foundRes = await verifyGithubUserExists("torvalds");
+      assert(foundRes.exists === true && foundRes.user?.login === "torvalds", "verifyGithubUserExists confirms existing GitHub user");
+
+      // Exact verify: 404 -> exists: false
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ message: "Not Found" }), { status: 404 })) as typeof fetch;
+      const missingRes = await verifyGithubUserExists("definitely-missing-user-xyz-9999");
+      assert(missingRes.exists === false && !missingRes.degraded, "verifyGithubUserExists marks 404 as non-existent");
+
+      // Network error -> exists: null, degraded: true
+      globalThis.fetch = (async () => {
+        throw new Error("Network unreachable");
+      }) as typeof fetch;
+      const netRes = await verifyGithubUserExists("network-error-check-user");
+      assert(netRes.exists === null && netRes.degraded, "verifyGithubUserExists fails open on network failure");
+
+      // Rate limit 403/429 -> triggers cooldown and fails open without repeated upstream calls
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ message: "API rate limit exceeded" }), {
+          status: 403,
+          headers: { "retry-after": "60" },
+        })) as typeof fetch;
+      const rateRes = await verifyGithubUserExists("rate-limited-check-user");
+      assert(rateRes.exists === null && rateRes.degraded && rateRes.rateLimited, "verifyGithubUserExists fails open on GitHub rate limit");
+
+      let cooldownFetchCalls = 0;
+      globalThis.fetch = (async () => {
+        cooldownFetchCalls++;
+        return new Response("{}", { status: 200 });
+      }) as typeof fetch;
+      const cooldownRes = await verifyGithubUserExists("cooldown-skipped-user");
+      assert(
+        cooldownRes.exists === null && cooldownRes.degraded && cooldownRes.rateLimited && cooldownFetchCalls === 0,
+        "Rate-limit cooldown short-circuits follow-up GitHub API calls without hitting fetch"
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+
+  // SECTION 10: Referral Codes, Discount Coupons & Dynamic QR Asset Safety
+  console.log("\nSection 10: Referral Codes, Discount Coupons & Dynamic QR Asset Safety");
+  {
+    assert(CouponCodeSchema.safeParse("FLAT40").success, "CouponCodeSchema accepts valid uppercase coupon codes");
+    assert(!CouponCodeSchema.safeParse("ab").success, "CouponCodeSchema rejects short codes (< 3 chars)");
+    assert(!CouponCodeSchema.safeParse("BAD CODE").success, "CouponCodeSchema rejects whitespace in coupon codes");
+
+    assert(ReferralCodeSchema.safeParse("HLTCA482").success, "ReferralCodeSchema accepts non-serial HLTCA campus ambassador codes");
+    assert(!ReferralCodeSchema.safeParse("CA 001").success, "ReferralCodeSchema rejects invalid referral code format");
+
+    // Referral 10% discount math (₹200 -> ₹180)
+    const refDisc = calculateReferralDiscountPaise(20000);
+    assert(
+      refDisc.discountPaise === 2000 && refDisc.finalPayablePaise === 18000,
+      "Valid referral applies exact 10% discount (₹20 off ₹200 -> ₹180 payable)"
+    );
+
+    // Discount arithmetic (fixed flat ₹40 & percentage with cap)
+    const fixedDisc = calculateCouponDiscountPaise(
+      { discountType: "FIXED_PAISE", discountValue: 4000, maxDiscountPaise: null },
+      20000
+    );
+    assert(
+      fixedDisc.discountPaise === 4000 && fixedDisc.finalPayablePaise === 16000,
+      "Fixed-paise coupon yields exact ₹40 discount (₹160 payable on ₹200)"
+    );
+
+    const pctDisc = calculateCouponDiscountPaise(
+      { discountType: "PERCENTAGE", discountValue: 30, maxDiscountPaise: 4000 },
+      20000
+    );
+    assert(
+      pctDisc.discountPaise === 4000 && pctDisc.finalPayablePaise === 16000,
+      "Percentage coupon enforces maxDiscountPaise ceiling"
+    );
+
+    const excessDisc = calculateCouponDiscountPaise(
+      { discountType: "FIXED_PAISE", discountValue: 25000, maxDiscountPaise: null },
+      20000
+    );
+    assert(
+      excessDisc.discountPaise === 20000 && excessDisc.finalPayablePaise === 0,
+      "Excessive fixed discount is capped at original fee"
+    );
+
+    const sirt20Disc = calculateCouponDiscountPaise(
+      { discountType: "PERCENTAGE", discountValue: 20, maxDiscountPaise: null },
+      20000
+    );
+    assert(
+      sirt20Disc.discountPaise === 4000 &&
+        sirt20Disc.finalPayablePaise === 16000 &&
+        !couponRequiresActiveReferral("SIRT-20"),
+      "SIRT-20 calculates 20% OFF (₹160 payable) and works without a referral"
+    );
+
+    const hlt10Disc = calculateCouponDiscountPaise(
+      { discountType: "PERCENTAGE", discountValue: 10, maxDiscountPaise: null },
+      20000
+    );
+    assert(
+      hlt10Disc.discountPaise === 2000 &&
+        hlt10Disc.finalPayablePaise === 18000 &&
+        couponRequiresActiveReferral("hlt-10"),
+      "HLT-10 calculates 10% OFF (₹180 payable) and requires an active ambassador referral"
+    );
+
+    // Dynamic QR asset resolution checks real files under public/images/
+    const qr200 = resolvePaymentQrAsset(20000);
+    assert(
+      qr200.available && qr200.qrPath === "/images/payment-qr-200.png",
+      "Default ₹200 registration resolves /images/payment-qr-200.png"
+    );
+
+    const qr180 = resolvePaymentQrAsset(18000);
+    assert(
+      qr180.available && qr180.qrPath === "/images/payment-qr-180.png",
+      "Referral ₹180 discounted registration resolves /images/payment-qr-180.png"
+    );
+
+    const qr160 = resolvePaymentQrAsset(16000);
+    assert(
+      qr160.available && qr160.qrPath === "/images/payment-qr-160.png",
+      "Coupon ₹160 discounted registration resolves /images/payment-qr-160.png"
+    );
+
+    const qr150 = resolvePaymentQrAsset(15000);
+    assert(
+      !qr150.available &&
+        qr150.qrPath === null &&
+        qr150.expectedAsset === "public/images/payment-qr-150.png",
+      "Missing ₹150 QR asset is detected instead of silently returning ₹200 QR"
+    );
+
+    // Email XSS hardening for coupon/referral codes & referral-only vs coupon templates
+    const couponAck = renderParticipantAckHtml({
+      registrationNumber: "HLT-W26-TEST3",
+      type: "SQUAD",
+      teamName: "Discount Team",
+      originalFeeFormatted: "₹200",
+      discountFormatted: "₹40",
+      feeFormatted: formatPaise(16000),
+      couponCode: "<script>alert(1)</script>",
+      referralCode: "<img src=x onerror=alert(1)>",
+      leaderName: "Tester",
+    });
+    assert(
+      !couponAck.html.includes("<script>") &&
+        !couponAck.html.includes("<img src=x") &&
+        couponAck.html.includes("₹160"),
+      "Email template escapes coupon/referral codes and renders ₹160 payable fee"
+    );
+
+    const referralOnlyAck = renderParticipantAckHtml({
+      registrationNumber: "HLT-W26-TEST4",
+      type: "SQUAD",
+      teamName: "Referral Only Team",
+      originalFeeFormatted: "₹200",
+      discountFormatted: "₹20",
+      feeFormatted: formatPaise(18000),
+      couponCode: null,
+      referralCode: "HLTCA482",
+      leaderName: "Referral Lead",
+    });
+    assert(
+      referralOnlyAck.html.includes("Referral Discount (HLTCA482)") &&
+        !referralOnlyAck.html.includes("Coupon ()") &&
+        referralOnlyAck.html.includes("₹180"),
+      "Referral-only acknowledgement email renders Referral Discount label cleanly without empty Coupon label"
+    );
+  }
+
+  // SECTION 11: Turnstile Verification, Single Organiser Config & Zip-Bomb Safeguards
+  console.log("\nSection 11: Turnstile Verification, Single Organiser Config & Zip-Bomb Safeguards");
+  {
+    const prevTurnstile = process.env.TURNSTILE_SECRET_KEY;
+    const prevOrg = process.env.ORGANIZER_EMAIL;
+    const prevOrgs = process.env.ORGANIZER_EMAILS;
+    const prevOwner = process.env.OWNER_EMAIL;
+    const prevAdminOrg = process.env.ADMIN_ORGANIZER_EMAIL;
+    const originalFetch = globalThis.fetch;
+
+    try {
+      delete process.env.TURNSTILE_SECRET_KEY;
+      const skippedRes = await verifyTurnstileToken(null, "127.0.0.1");
+      assert(skippedRes.valid && skippedRes.skipped, "Turnstile verification skips cleanly when secret key is unconfigured");
+
+      process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
+      const missingRes = await verifyTurnstileToken("", "127.0.0.1");
+      assert(!missingRes.valid && !missingRes.skipped, "Turnstile rejects missing token when secret key is configured");
+
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ success: true }), { status: 200 })) as typeof fetch;
+      const okRes = await verifyTurnstileToken("valid-token-xyz", "203.0.113.5");
+      assert(okRes.valid && !okRes.skipped, "Turnstile accepts valid siteverify success response");
+
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ success: false }), { status: 200 })) as typeof fetch;
+      const failRes = await verifyTurnstileToken("bad-token-xyz", "203.0.113.5");
+      assert(!failRes.valid, "Turnstile rejects failed verification challenge");
+
+      delete process.env.ORGANIZER_EMAIL;
+      delete process.env.ORGANIZER_EMAILS;
+      delete process.env.OWNER_EMAIL;
+      delete process.env.ADMIN_ORGANIZER_EMAIL;
+      const defaultOrgs = getOrganizerEmails();
+      assert(
+        defaultOrgs.length === 1 &&
+          defaultOrgs[0] === "admin@hyperlearningtech.in" &&
+          !defaultOrgs.includes("hyperlearningtech@gmail.com"),
+        "Organizer recipients default strictly to single admin@hyperlearningtech.in"
+      );
+
+      process.env.OWNER_EMAIL = "hyperlearningtech@gmail.com";
+      process.env.ORGANIZER_EMAIL = "hyperlearningtech@gmail.com";
+      const filteredOrgs = getOrganizerEmails();
+      assert(
+        filteredOrgs.length === 1 &&
+          filteredOrgs[0] === "admin@hyperlearningtech.in" &&
+          !filteredOrgs.includes("hyperlearningtech@gmail.com"),
+        "Legacy hyperlearningtech@gmail.com env fallback is excluded and routed strictly to admin@hyperlearningtech.in"
+      );
+
+      // Zip bomb / >2000 entries check in PPTX validation
+      const bloatedZip = new JSZip();
+      bloatedZip.file("[Content_Types].xml", "<Types></Types>");
+      bloatedZip.folder("ppt/slides")?.file("slide1.xml", "<p:sld/>");
+      for (let i = 0; i < 2005; i++) {
+        bloatedZip.file(`junk/f${i}.txt`, "x");
+      }
+      const bloatedBuffer = Buffer.from(await bloatedZip.generateAsync({ type: "nodebuffer" }));
+      const zipGuard = await validateProposalBuffer(bloatedBuffer);
+      assert(
+        !zipGuard.valid && /too many entries/i.test(zipGuard.error || ""),
+        "PPTX validator rejects archives with >2000 zip entries"
+      );
+
+      // Arbitrary zip without ppt/slides (e.g. docx/generic zip renamed to .pptx) is rejected
+      const forgedZip = new JSZip();
+      forgedZip.folder("word")?.file("document.xml", "<w:document/>");
+      const forgedBuffer = Buffer.from(await forgedZip.generateAsync({ type: "nodebuffer" }));
+      const forgedGuard = await validateProposalBuffer(forgedBuffer);
+      assert(!forgedGuard.valid, "PPTX validator rejects non-PPTX zip archive lacking ppt/slides");
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (prevTurnstile !== undefined) process.env.TURNSTILE_SECRET_KEY = prevTurnstile;
+      else delete process.env.TURNSTILE_SECRET_KEY;
+      if (prevOrg !== undefined) process.env.ORGANIZER_EMAIL = prevOrg;
+      else delete process.env.ORGANIZER_EMAIL;
+      if (prevOrgs !== undefined) process.env.ORGANIZER_EMAILS = prevOrgs;
+      else delete process.env.ORGANIZER_EMAILS;
+      if (prevOwner !== undefined) process.env.OWNER_EMAIL = prevOwner;
+      else delete process.env.OWNER_EMAIL;
+      if (prevAdminOrg !== undefined) process.env.ADMIN_ORGANIZER_EMAIL = prevAdminOrg;
+      else delete process.env.ADMIN_ORGANIZER_EMAIL;
+    }
+  }
+
+  // SECTION 12: Vercel Preview vs Production vs Local Dev Database Isolation
+  console.log("\nSection 12: Vercel Preview vs Production vs Local Dev Database Isolation");
+  {
+    const envKeys = [
+      "VERCEL_ENV",
+      "NODE_ENV",
+      "DATABASE_URL",
+      "EXPECTED_DATABASE_HOST",
+      "DEV_DATABASE_URL",
+      "DEV_EXPECTED_DATABASE_HOST",
+      "PROD_EXPECTED_DATABASE_HOST",
+    ] as const;
+    const saved = new Map<string, string | undefined>();
+    for (const k of envKeys) {
+      saved.set(k, process.env[k]);
+    }
+
+    try {
+      // 1. Vercel Preview selects isolated DEV_DATABASE_URL even when DATABASE_URL points to production
+      process.env.VERCEL_ENV = "preview";
+      (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+      process.env.DATABASE_URL = "postgresql://u:p@ep-prod-branch-pooler.us-east-2.aws.neon.tech/db";
+      process.env.EXPECTED_DATABASE_HOST = "ep-prod-branch.us-east-2.aws.neon.tech";
+      process.env.DEV_DATABASE_URL = "postgresql://u:p@ep-dev-branch-pooler.us-east-2.aws.neon.tech/db";
+      process.env.DEV_EXPECTED_DATABASE_HOST = "ep-dev-branch.us-east-2.aws.neon.tech";
+      process.env.PROD_EXPECTED_DATABASE_HOST = "ep-prod-branch.us-east-2.aws.neon.tech";
+
+      assert(
+        getPrismaRuntimeEnvironment() === "preview" &&
+          getValidatedDatabaseUrl().includes("ep-dev-branch"),
+        "Vercel Preview selects isolated DEV_DATABASE_URL over shared production DATABASE_URL"
+      );
+
+      // 2. Vercel Preview blocks connecting to production branch if DEV_DATABASE_URL is absent
+      delete process.env.DEV_DATABASE_URL;
+      delete process.env.DEV_EXPECTED_DATABASE_HOST;
+      let previewBlockedProd = false;
+      try {
+        getValidatedDatabaseUrl();
+      } catch (err: any) {
+        previewBlockedProd = /isolation|production/i.test(err?.message || "");
+      }
+      assert(
+        previewBlockedProd,
+        "Vercel Preview refuses to connect when preview DB resolves to PROD_EXPECTED_DATABASE_HOST"
+      );
+
+      // 3. Vercel Preview does not fall back silently when preview URLs are missing
+      delete process.env.DATABASE_URL;
+      let previewMissingCaught = false;
+      try {
+        getValidatedDatabaseUrl();
+      } catch {
+        previewMissingCaught = true;
+      }
+      assert(previewMissingCaught, "Vercel Preview fails explicitly when no preview DB URL is set");
+
+      // 4. Vercel Production uses DATABASE_URL + EXPECTED_DATABASE_HOST and ignores DEV_DATABASE_URL
+      process.env.VERCEL_ENV = "production";
+      process.env.DATABASE_URL = "postgresql://u:p@ep-prod-branch-pooler.us-east-2.aws.neon.tech/db";
+      process.env.EXPECTED_DATABASE_HOST = "ep-prod-branch.us-east-2.aws.neon.tech";
+      process.env.DEV_DATABASE_URL = "postgresql://u:p@ep-dev-branch-pooler.us-east-2.aws.neon.tech/db";
+      assert(
+        getPrismaRuntimeEnvironment() === "production" &&
+          getValidatedDatabaseUrl().includes("ep-prod-branch"),
+        "Vercel Production strictly uses production DATABASE_URL and ignores DEV_DATABASE_URL"
+      );
+    } finally {
+      for (const k of envKeys) {
+        const val = saved.get(k);
+        if (val !== undefined) {
+          (process.env as Record<string, string | undefined>)[k] = val;
+        } else {
+          delete (process.env as Record<string, string | undefined>)[k];
+        }
+      }
+    }
   }
 
   console.log("\n=======================================================");
