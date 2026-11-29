@@ -42,8 +42,8 @@ export async function POST(
       },
     });
 
-    // Run processing
-    const result = await processEmailOutbox(emailItem.registrationId ?? undefined);
+    // Run processing targeting the exact outbox item (supports nullable registrationId such as ambassador emails)
+    const result = await processEmailOutbox({ outboxIds: [cleanId] });
 
     const updated = await prisma.emailOutbox.findUnique({
       where: { id: cleanId },

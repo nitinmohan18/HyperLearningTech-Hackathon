@@ -68,10 +68,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Dispatch ambassador welcome email via quota-aware outbox without blocking or failing registration
+    // Dispatch targeted ambassador welcome & admin emails directly so nullable-registrationId
+    // jobs are never starved behind unrelated backlog items.
     let emailStatus: "SENT" | "QUEUED" | "RETRY_SCHEDULED" = "QUEUED";
-    if (!result.alreadyRegistered) {
-      const emailPromise = processEmailOutbox().catch((err) => {
+    if (!result.alreadyRegistered && result.outboxIds.length > 0) {
+      const emailPromise = processEmailOutbox({ outboxIds: result.outboxIds }).catch((err) => {
         console.error(
           "Immediate ambassador welcome email dispatch error:",
           err instanceof Error ? err.message : "unknown"
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
       const outcome = await Promise.race([
         emailPromise.then((res) => ({ timedOut: false as const, res })),
         new Promise<{ timedOut: true }>((resolve) =>
-          setTimeout(() => resolve({ timedOut: true }), 2500)
+          setTimeout(() => resolve({ timedOut: true }), 5500)
         ),
       ]);
 

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { prisma } from "./prisma";
 import { normalizeEmail, normalizePhone } from "./validations";
+import { getOwnerEmail } from "./email-outbox";
 
 const REFERRAL_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const REFERRAL_SUFFIX_LENGTH = 4;
@@ -60,6 +61,7 @@ export type CreateAmbassadorResult =
   | {
       ok: true;
       alreadyRegistered: boolean;
+      outboxIds: string[];
       ambassador: {
         id: string;
         fullName: string;
@@ -103,6 +105,7 @@ export async function createActiveAmbassadorWithWelcomeEmail(
       return {
         ok: true,
         alreadyRegistered: true,
+        outboxIds: [],
         ambassador: {
           id: existingByKey.id,
           fullName: existingByKey.fullName,
@@ -201,12 +204,18 @@ export async function createActiveAmbassadorWithWelcomeEmail(
               fullName: true,
               referralCode: true,
               email: true,
+              whatsapp: true,
+              organization: true,
+              background: true,
+              createdAt: true,
             },
           });
 
           const registrationUrl = buildAmbassadorRegistrationUrl(ambassador.referralCode);
+          const activatedAt = ambassador.createdAt.toISOString();
+          const adminUrl = `${getPublicAppUrl()}/admin/ambassadors`;
 
-          await tx.emailOutbox.create({
+          const welcomeJob = await tx.emailOutbox.create({
             data: {
               registrationId: null,
               recipient: ambassador.email,
@@ -218,9 +227,35 @@ export async function createActiveAmbassadorWithWelcomeEmail(
               },
               status: "PENDING",
             },
+            select: { id: true },
           });
 
-          return { ambassador, registrationUrl };
+          const adminNoticeJob = await tx.emailOutbox.create({
+            data: {
+              registrationId: null,
+              recipient: getOwnerEmail(),
+              emailType: "AMBASSADOR_NOTICE",
+              payload: {
+                ambassadorName: ambassador.fullName,
+                email: ambassador.email,
+                whatsapp: ambassador.whatsapp,
+                organization: ambassador.organization,
+                background: ambassador.background,
+                referralCode: ambassador.referralCode,
+                registrationUrl,
+                activatedAt,
+                adminUrl,
+              },
+              status: "PENDING",
+            },
+            select: { id: true },
+          });
+
+          return {
+            ambassador,
+            registrationUrl,
+            outboxIds: [welcomeJob.id, adminNoticeJob.id],
+          };
         },
         { maxWait: 10000, timeout: 20000 }
       );
@@ -228,6 +263,7 @@ export async function createActiveAmbassadorWithWelcomeEmail(
       return {
         ok: true,
         alreadyRegistered: false,
+        outboxIds: created.outboxIds,
         ambassador: {
           id: created.ambassador.id,
           fullName: created.ambassador.fullName,
@@ -270,6 +306,7 @@ export async function createActiveAmbassadorWithWelcomeEmail(
             return {
               ok: true,
               alreadyRegistered: true,
+              outboxIds: [],
               ambassador: {
                 id: raceExisting.id,
                 fullName: raceExisting.fullName,

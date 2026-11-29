@@ -3,6 +3,7 @@ import { verifyAdminRequest } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { isUuid } from "@/lib/security";
 import { processEmailOutbox } from "@/lib/email-outbox";
+import { formatPaise } from "@/lib/coupons";
 
 export const dynamic = "force-dynamic";
 
@@ -77,6 +78,8 @@ export async function POST(
               type: reg.type,
               teamName: reg.teamName,
               leaderName: leader.fullName,
+              feeFormatted: formatPaise(reg.feePaise),
+              transactionReference: registration.payment?.transactionReference || null,
             },
             status: "PENDING",
           },

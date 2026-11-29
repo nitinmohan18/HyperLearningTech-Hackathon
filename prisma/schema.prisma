@@ -36,6 +36,7 @@ enum EmailType {
   OWNER_NOTICE
   SPOT_CONFIRMED
   AMBASSADOR_WELCOME
+  AMBASSADOR_NOTICE
 }
 
 enum EmailStatus {
@@ -210,18 +211,21 @@ model ProposalFile {
 }
 
 model EmailOutbox {
-  id                String      @id @default(uuid()) @db.Uuid
-  registrationId    String?     @db.Uuid
-  recipient         String
-  emailType         EmailType
-  payload           Json
-  status            EmailStatus @default(PENDING)
-  retryCount        Int         @default(0)
-  lastError         String?
-  providerMessageId String?
-  nextRetryAt       DateTime?
-  createdAt         DateTime    @default(now())
-  sentAt            DateTime?
+  id                    String      @id @default(uuid()) @db.Uuid
+  registrationId        String?     @db.Uuid
+  recipient             String
+  emailType             EmailType
+  payload               Json
+  status                EmailStatus @default(PENDING)
+  retryCount            Int         @default(0)
+  lastError             String?
+  providerUsed          String      @default("RESEND")
+  providerMessageId     String?
+  ambiguousOutcome      Boolean     @default(false)
+  recipientAttemptIndex Int         @default(0)
+  nextRetryAt           DateTime?
+  createdAt             DateTime    @default(now())
+  sentAt                DateTime?
 
   registration Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
 
@@ -229,6 +233,7 @@ model EmailOutbox {
   @@index([status, nextRetryAt])
   @@index([status, createdAt])
   @@index([status, sentAt])
+  @@index([status, providerUsed, sentAt])
 }
 
 model RateLimit {

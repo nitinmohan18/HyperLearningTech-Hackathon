@@ -5,6 +5,7 @@ import { isUuid } from "@/lib/security";
 import { AdminPaymentVerifySchema } from "@/lib/validations";
 import { processEmailOutbox } from "@/lib/email-outbox";
 import { isSelfReferralParticipant } from "@/lib/ambassadors";
+import { formatPaise } from "@/lib/coupons";
 
 export const dynamic = "force-dynamic";
 
@@ -137,6 +138,8 @@ export async function POST(
                 type: confirmedReg.type,
                 teamName: confirmedReg.teamName,
                 leaderName: leader.fullName,
+                feeFormatted: formatPaise(confirmedReg.feePaise),
+                transactionReference: payment.transactionReference || null,
               },
               status: "PENDING",
             },

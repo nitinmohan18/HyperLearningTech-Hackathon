@@ -65,7 +65,7 @@ const CREATORS: readonly TeamRevealMember[] = [
       github: "https://github.com/RamuuXfree",
       linkedin: "https://www.linkedin.com/in/ramoo-kachhee-9b1616405/",
       instagram: "https://www.instagram.com/ramuuuu_kachhee?jplx=MXd2MW9mY2pyOGc0cw==",
-      email: "ramoo@hyperlearning.tech",
+      email: "ramookachhee@gmail.com",
     },
   },
 ];

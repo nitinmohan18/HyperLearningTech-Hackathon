@@ -1949,18 +1949,30 @@ async function main() {
         "Self-referral abuse is blocked for matching ambassador email or WhatsApp number"
       );
 
-      // Welcome email queued & processed safely via EmailOutbox
+      // Welcome email AND admin notification both queued atomically with nullable registrationId
       const queuedWelcome = await prisma.emailOutbox.findFirst({
         where: { recipient: ambEmail, emailType: "AMBASSADOR_WELCOME" },
       });
+      const queuedAmbAdmin = await prisma.emailOutbox.findFirst({
+        where: { emailType: "AMBASSADOR_NOTICE" },
+        orderBy: { createdAt: "desc" },
+      });
       assert(
-        queuedWelcome !== null && queuedWelcome.registrationId === null,
-        "Ambassador confirmation email queued in EmailOutbox with nullable registrationId"
+        queuedWelcome !== null &&
+          queuedWelcome.registrationId === null &&
+          queuedAmbAdmin !== null &&
+          queuedAmbAdmin.registrationId === null &&
+          queuedAmbAdmin.recipient === "admin@hyperlearningtech.in" &&
+          Array.isArray((ambCreate as any).outboxIds) &&
+          (ambCreate as any).outboxIds.length === 2,
+        "Ambassador activation atomically queues BOTH AMBASSADOR_WELCOME & AMBASSADOR_NOTICE with nullable registrationId"
       );
+
+      // Even with mock backlog starvation simulation, targeted outboxIds dispatch delivers both ambassador emails immediately
       const prevMock = process.env.MOCK_EMAIL_DELIVERY;
       try {
         process.env.MOCK_EMAIL_DELIVERY = "true";
-        await runAmbOutbox();
+        await runAmbOutbox({ outboxIds: (ambCreate as any).outboxIds });
       } finally {
         if (prevMock !== undefined) process.env.MOCK_EMAIL_DELIVERY = prevMock;
         else delete process.env.MOCK_EMAIL_DELIVERY;
@@ -1968,12 +1980,213 @@ async function main() {
       const sentWelcome = queuedWelcome
         ? await prisma.emailOutbox.findUnique({ where: { id: queuedWelcome.id } })
         : null;
+      const sentAmbAdmin = queuedAmbAdmin
+        ? await prisma.emailOutbox.findUnique({ where: { id: queuedAmbAdmin.id } })
+        : null;
       assert(
-        sentWelcome?.status === "SENT",
-        "Ambassador welcome email delivers cleanly through EmailOutbox"
+        sentWelcome?.status === "SENT" && sentAmbAdmin?.status === "SENT",
+        "Targeted ambassador dispatch delivers both AMBASSADOR_WELCOME and AMBASSADOR_NOTICE with nullable registrationId"
       );
       if (queuedWelcome) {
         await prisma.emailOutbox.delete({ where: { id: queuedWelcome.id } }).catch(() => {});
+      }
+      if (queuedAmbAdmin) {
+        await prisma.emailOutbox.delete({ where: { id: queuedAmbAdmin.id } }).catch(() => {});
+      }
+
+      // SECTION 12: Email Provider Failover, Ordered Admin Fallback, Ambiguous Lock & Concurrency
+      console.log("\n--- 12. Email Failover, Ambiguous Lock & Ordered Admin Fallback ---");
+      const {
+        setResendSendOverrideForTests,
+      } = await import("../src/lib/email-outbox");
+      const { setGmailFallbackTransportForTests } = await import("../src/lib/gmail-fallback");
+
+      const tempOutboxIds: string[] = [];
+      const prevResendKey = process.env.RESEND_API_KEY;
+      const prevGmailUser = process.env.GMAIL_SMTP_USER;
+      const prevGmailPass = process.env.GMAIL_SMTP_APP_PASSWORD;
+      const prevGmailEnabled = process.env.GMAIL_SMTP_ENABLED;
+      const prevMockFlag = process.env.MOCK_EMAIL_DELIVERY;
+
+      try {
+        delete process.env.MOCK_EMAIL_DELIVERY;
+        process.env.RESEND_API_KEY = "re_test_mock_key";
+        delete process.env.GMAIL_SMTP_USER;
+        delete process.env.GMAIL_SMTP_APP_PASSWORD;
+        process.env.GMAIL_SMTP_ENABLED = "false";
+
+        // 12a. Ordered Admin Fallback stops on first success (admin -> hyperlearningtech@gmail.com, NOT remaining 3)
+        const adminFallbackAttempts: string[] = [];
+        let adminFallbackHtml = "";
+        setResendSendOverrideForTests(async (params) => {
+          adminFallbackAttempts.push(params.to);
+          adminFallbackHtml = params.html;
+          if (params.to === "admin@hyperlearningtech.in") {
+            return { error: { message: "550 Mailbox unavailable recipient rejected", statusCode: 422 } };
+          }
+          return { data: { id: `res_fb_${params.to}` } };
+        });
+
+        const adminNoticeJob = await prisma.emailOutbox.create({
+          data: {
+            registrationId: null,
+            recipient: "admin@hyperlearningtech.in",
+            emailType: "AMBASSADOR_NOTICE",
+            payload: {
+              ambassadorName: "Fallback Test Amb",
+              email: "secret-amb-pii@example.com",
+              whatsapp: "+919899999999",
+              organization: "Fallback College",
+              referralCode: "HLTCAFB01",
+              registrationUrl: "https://hackathon.hyperlearningtech.in/register?ref=HLTCAFB01",
+              activatedAt: new Date().toISOString(),
+            },
+            status: "PENDING",
+          },
+        });
+        tempOutboxIds.push(adminNoticeJob.id);
+
+        await runAmbOutbox({ outboxIds: [adminNoticeJob.id] });
+        const afterAdminFb = await prisma.emailOutbox.findUnique({ where: { id: adminNoticeJob.id } });
+        assert(
+          afterAdminFb?.status === "SENT" &&
+            afterAdminFb.recipient === "hyperlearningtech@gmail.com" &&
+            afterAdminFb.recipientAttemptIndex === 1 &&
+            adminFallbackAttempts.length === 2 &&
+            !adminFallbackHtml.includes("secret-amb-pii@example.com"),
+          "Ordered admin fallback advances strictly on definitive bounce, minimizes PII & stops after first success"
+        );
+
+        // 12b. Resend 429 quota error with unconfigured Gmail fallback cleanly defers without burning retryCount
+        setResendSendOverrideForTests(async () => ({
+          error: { message: "429 Daily quota exceeded", statusCode: 429 },
+        }));
+        const unconfJob = await prisma.emailOutbox.create({
+          data: {
+            registrationId: null,
+            recipient: "participant.defer@example.com",
+            emailType: "AMBASSADOR_WELCOME",
+            payload: {
+              ambassadorName: "Quota Waiter",
+              referralCode: "HLTCAQ111",
+              registrationUrl: "https://hackathon.hyperlearningtech.in/register?ref=HLTCAQ111",
+            },
+            status: "PENDING",
+          },
+        });
+        tempOutboxIds.push(unconfJob.id);
+        await runAmbOutbox({ outboxIds: [unconfJob.id] });
+        const afterUnconf = await prisma.emailOutbox.findUnique({ where: { id: unconfJob.id } });
+        assert(
+          afterUnconf?.status === "PENDING" && afterUnconf.retryCount === 0 && afterUnconf.nextRetryAt !== null,
+          "Quota exhaustion retains message safely in EmailOutbox when Gmail fallback is unconfigured"
+        );
+
+        // 12c. Resend quota exhausted + Gmail SMTP configured -> sends via GMAIL_SMTP & preserves Resend quota count
+        process.env.GMAIL_SMTP_ENABLED = "true";
+        process.env.GMAIL_SMTP_USER = "hyperlearningtech@gmail.com";
+        process.env.GMAIL_SMTP_APP_PASSWORD = "abcd efgh ijkl mnop";
+        let gmailTransportCalls = 0;
+        setGmailFallbackTransportForTests(async (_opts, cfg) => {
+          gmailTransportCalls++;
+          assert(cfg.fromHeader.includes("hyperlearningtech@gmail.com"), "Gmail fallback uses authenticated Gmail From header");
+          return { ok: true, messageId: "gmail_msg_test_1", from: cfg.fromHeader };
+        });
+
+        await prisma.emailOutbox.update({
+          where: { id: unconfJob.id },
+          data: { nextRetryAt: new Date(Date.now() - 1000) },
+        });
+        await runAmbOutbox({ outboxIds: [unconfJob.id] });
+        const afterGmailFb = await prisma.emailOutbox.findUnique({ where: { id: unconfJob.id } });
+        assert(
+          gmailTransportCalls === 1 &&
+            afterGmailFb?.status === "SENT" &&
+            afterGmailFb.providerUsed === "GMAIL_SMTP",
+          "Configured Gmail SMTP fallback delivers cleanly on Resend quota failure and records providerUsed=GMAIL_SMTP"
+        );
+
+        // 12d. Ambiguous delivery failure locks cross-provider failover to prevent duplicate sends
+        let ambiguousGmailCalls = 0;
+        setResendSendOverrideForTests(async () => ({
+          error: { message: "ETIMEDOUT gateway timeout", statusCode: 504 },
+        }));
+        setGmailFallbackTransportForTests(async () => {
+          ambiguousGmailCalls++;
+          return { ok: true, messageId: "should_not_send", from: "hyperlearningtech@gmail.com" };
+        });
+
+        const ambigJob = await prisma.emailOutbox.create({
+          data: {
+            registrationId: null,
+            recipient: "ambig.lock@example.com",
+            emailType: "AMBASSADOR_WELCOME",
+            payload: {
+              ambassadorName: "Ambig Test",
+              referralCode: "HLTCAAMB1",
+              registrationUrl: "https://hackathon.hyperlearningtech.in/register?ref=HLTCAAMB1",
+            },
+            status: "PENDING",
+          },
+        });
+        tempOutboxIds.push(ambigJob.id);
+
+        await runAmbOutbox({ outboxIds: [ambigJob.id] });
+        const afterAmbig = await prisma.emailOutbox.findUnique({ where: { id: ambigJob.id } });
+        assert(
+          afterAmbig?.status === "FAILED" &&
+            afterAmbig.ambiguousOutcome === true &&
+            ambiguousGmailCalls === 0,
+          "Ambiguous Resend outcome sets ambiguousOutcome=true and blocks cross-provider Gmail failover"
+        );
+
+        // 12e. Concurrent duplicate-send prevention dispatches single job strictly once
+        let concurrentSends = 0;
+        setResendSendOverrideForTests(async () => {
+          concurrentSends++;
+          await new Promise((r) => setTimeout(r, 40));
+          return { data: { id: "res_conc_1" } };
+        });
+        const concJob = await prisma.emailOutbox.create({
+          data: {
+            registrationId: null,
+            recipient: "conc.test@example.com",
+            emailType: "AMBASSADOR_WELCOME",
+            payload: {
+              ambassadorName: "Concurrent Guard",
+              referralCode: "HLTCACON1",
+              registrationUrl: "https://hackathon.hyperlearningtech.in/register?ref=HLTCACON1",
+            },
+            status: "PENDING",
+          },
+        });
+        tempOutboxIds.push(concJob.id);
+
+        await Promise.all([
+          runAmbOutbox({ outboxIds: [concJob.id] }),
+          runAmbOutbox({ outboxIds: [concJob.id] }),
+        ]);
+        assert(
+          concurrentSends === 1,
+          "Atomic PROCESSING lease claim prevents duplicate email sends under concurrent workers"
+        );
+      } finally {
+        setResendSendOverrideForTests(null);
+        setGmailFallbackTransportForTests(null);
+        if (prevResendKey !== undefined) process.env.RESEND_API_KEY = prevResendKey;
+        else delete process.env.RESEND_API_KEY;
+        if (prevGmailUser !== undefined) process.env.GMAIL_SMTP_USER = prevGmailUser;
+        else delete process.env.GMAIL_SMTP_USER;
+        if (prevGmailPass !== undefined) process.env.GMAIL_SMTP_APP_PASSWORD = prevGmailPass;
+        else delete process.env.GMAIL_SMTP_APP_PASSWORD;
+        if (prevGmailEnabled !== undefined) process.env.GMAIL_SMTP_ENABLED = prevGmailEnabled;
+        else delete process.env.GMAIL_SMTP_ENABLED;
+        if (prevMockFlag !== undefined) process.env.MOCK_EMAIL_DELIVERY = prevMockFlag;
+        else delete process.env.MOCK_EMAIL_DELIVERY;
+
+        for (const eid of tempOutboxIds) {
+          await prisma.emailOutbox.delete({ where: { id: eid } }).catch(() => {});
+        }
       }
 
       // Admin deactivation revokes referral eligibility immediately

@@ -32,8 +32,22 @@ import {
   renderOwnerNotificationHtml,
   renderSpotConfirmedHtml,
   renderAmbassadorWelcomeHtml,
+  renderAmbassadorNoticeHtml,
   getOrganizerEmails,
+  getSenderEmail,
+  getReplyToEmail,
+  getAdminFallbackChain,
+  formatTimestampIst,
+  EMAIL_BRAND_ASSETS,
+  COMMUNITY_LINKS,
+  classifyProviderError,
 } from "../src/lib/email-outbox";
+import {
+  validateStrictEmailAddress,
+  sanitizeHeaderText,
+  sendViaGmailSmtp,
+  setGmailFallbackTransportForTests,
+} from "../src/lib/gmail-fallback";
 import { searchGithubUsers, verifyGithubUserExists } from "../src/lib/github";
 import {
   calculateCouponDiscountPaise,
@@ -1090,8 +1104,264 @@ async function runSecurityTests() {
     assert(
       !welcomeMail.html.includes("<script>") &&
         welcomeMail.html.includes("HLTCA7K9M") &&
-        welcomeMail.html.includes("https://hackathon.hyperlearningtech.in/register?ref=HLTCA7K9M"),
-      "renderAmbassadorWelcomeHtml escapes XSS payloads and embeds active referral code & registration URL"
+        welcomeMail.html.includes("https://hackathon.hyperlearningtech.in/register?ref=HLTCA7K9M") &&
+        !welcomeMail.html.includes("commission") &&
+        welcomeMail.html.includes(EMAIL_BRAND_ASSETS.bannerUrl) &&
+        welcomeMail.html.includes(COMMUNITY_LINKS.whatsapp) &&
+        welcomeMail.html.includes(COMMUNITY_LINKS.instagram) &&
+        welcomeMail.html.includes(COMMUNITY_LINKS.linkedin) &&
+        welcomeMail.html.includes('href="https://x.com/HLTechOfficial"') &&
+        !welcomeMail.html.includes('href="#"'),
+      "renderAmbassadorWelcomeHtml escapes XSS payloads, uses hosted banner/community footer, enables official X link, and hides private commission terms"
+    );
+
+    // 0. Official sender & Reply-To defaults (and no legacy registrations@mail / ramoo@hyperlearning.tech)
+    const prevEmailFrom = process.env.EMAIL_FROM;
+    const prevReplyTo = process.env.EMAIL_REPLY_TO;
+    try {
+      delete process.env.EMAIL_FROM;
+      delete process.env.EMAIL_REPLY_TO;
+      assert(
+        getSenderEmail() === "HyperLearningTech <admin@hyperlearningtech.in>" &&
+          getReplyToEmail() === "admin@hyperlearningtech.in" &&
+          !getSenderEmail().includes("registrations@mail.hyperlearningtech.in"),
+        "Default EMAIL_FROM and Reply-To point cleanly to admin@hyperlearningtech.in"
+      );
+    } finally {
+      if (prevEmailFrom !== undefined) process.env.EMAIL_FROM = prevEmailFrom;
+      else delete process.env.EMAIL_FROM;
+      if (prevReplyTo !== undefined) process.env.EMAIL_REPLY_TO = prevReplyTo;
+      else delete process.env.EMAIL_REPLY_TO;
+    }
+
+    // Email Security, All 5 Templates, Fallback Chain, Header Injection & Unstop Removal Tests
+    console.log("\nSection 16: Transactional Email Security, Banner & 5-Template Verification");
+
+    // 1. Ordered admin recipient fallback chain exact sequence & env override
+    const prevFallbackEnv = process.env.ADMIN_FALLBACK_EMAILS;
+    try {
+      delete process.env.ADMIN_FALLBACK_EMAILS;
+      const chain = getAdminFallbackChain();
+      assert(
+        chain.length === 5 &&
+          chain[0] === "admin@hyperlearningtech.in" &&
+          chain[1] === "hyperlearningtech@gmail.com" &&
+          chain[2] === "singhshivraj89969@gmail.com" &&
+          chain[3] === "mohannitin494@gmail.com" &&
+          chain[4] === "ramookachhee@gmail.com",
+        "getAdminFallbackChain preserves exact 5-tier priority order starting with admin@hyperlearningtech.in"
+      );
+
+      process.env.ADMIN_FALLBACK_EMAILS = "backup1@example.com, invalid-addr, backup2@example.org";
+      const customChain = getAdminFallbackChain();
+      assert(
+        customChain[0] === "admin@hyperlearningtech.in" &&
+          customChain[1] === "backup1@example.com" &&
+          customChain[2] === "backup2@example.org" &&
+          customChain.length === 3,
+        "ADMIN_FALLBACK_EMAILS keeps primary admin first and filters malformed addresses"
+      );
+    } finally {
+      if (prevFallbackEnv !== undefined) process.env.ADMIN_FALLBACK_EMAILS = prevFallbackEnv;
+      else delete process.env.ADMIN_FALLBACK_EMAILS;
+    }
+
+    // 2. Email Header Injection & Strict Address Validation
+    assert(
+      validateStrictEmailAddress("user@example.com") === "user@example.com" &&
+        validateStrictEmailAddress("bad@example.com\r\nBcc: evil@example.com") === null &&
+        validateStrictEmailAddress("Name <user@example.com>") === null &&
+        sanitizeHeaderText("Hello\r\nBcc: evil@attacker.com") === "Hello Bcc: evil@attacker.com",
+      "Email header sanitization blocks CRLF/newline header injection"
+    );
+
+    const crlfSendResult = await sendViaGmailSmtp({
+      to: "user@example.com\r\nBcc: attacker@evil.com",
+      subject: "Test",
+      html: "<p>Hi</p>",
+      text: "Hi",
+    });
+    assert(
+      !crlfSendResult.ok && crlfSendResult.isRecipientFailure,
+      "sendViaGmailSmtp rejects CRLF injection in recipient header before transport"
+    );
+
+    // 3. Pricing variants (₹200, ₹180, ₹160), proposal uploaded/missing, XSS escaping & Unstop removal
+    const ack160WithProposal = renderParticipantAckHtml({
+      registrationNumber: "HLT-TEST-0160",
+      type: "SQUAD",
+      teamName: 'Team <img src=x onerror="alert(1)"> Alpha',
+      leaderName: "Riya <script>alert(1)</script> Verma",
+      feeFormatted: "₹160",
+      originalFeeFormatted: "₹200",
+      discountFormatted: "₹40",
+      couponCode: "SIRT-20",
+      referralCode: "HLTCA7K9M",
+      transactionReference: "432109876543",
+      proposalUploaded: true,
+      proposalFileName: "architecture-v1.pdf",
+    });
+    const ack180NoProposal = renderParticipantAckHtml({
+      registrationNumber: "HLT-TEST-0180",
+      type: "SOLO",
+      teamName: null,
+      leaderName: "Karan Mehta",
+      feeFormatted: "₹180",
+      originalFeeFormatted: "₹200",
+      discountFormatted: "₹20",
+      referralCode: "HLTCA7K9M",
+      transactionReference: "512345678901",
+      proposalUploaded: false,
+      proposalFileName: null,
+    });
+    const confirmed200 = renderSpotConfirmedHtml({
+      registrationNumber: "HLT-TEST-0200",
+      type: "SQUAD",
+      teamName: "ByteBuilders",
+      leaderName: "Ananya Rao",
+      feeFormatted: "₹200",
+      transactionReference: "612345678902",
+    });
+    const adminPartFull = renderOwnerNotificationHtml({
+      registrationNumber: "HLT-TEST-0160",
+      type: "SQUAD",
+      teamName: "ByteBuilders",
+      feeFormatted: "₹160",
+      originalFeeFormatted: "₹200",
+      discountFormatted: "₹40",
+      couponCode: "SIRT-20",
+      referralCode: "HLTCA7K9M",
+      submittedAt: "2026-11-30T00:00:00.000Z",
+      transactionReference: "432109876543",
+      proposalFileName: "architecture-v1.pdf",
+      participants: [
+        {
+          fullName: "Ananya Rao",
+          email: "ananya.secret@example.com",
+          phone: "+919876543210",
+          college: "NIT Bhopal",
+          githubUsername: "ananyarao",
+          role: "LEADER",
+        },
+      ],
+      adminUrl: "https://evil.attacker.example/steal",
+    });
+    const adminPartMinimized = renderOwnerNotificationHtml(
+      {
+        registrationNumber: "HLT-TEST-0160",
+        type: "SQUAD",
+        teamName: "ByteBuilders",
+        feeFormatted: "₹160",
+        originalFeeFormatted: "₹200",
+        discountFormatted: "₹40",
+        couponCode: "SIRT-20",
+        submittedAt: "2026-11-30T00:00:00.000Z",
+        transactionReference: "432109876543",
+        proposalFileName: "architecture-v1.pdf",
+        participants: [
+          {
+            fullName: "Ananya Rao",
+            email: "ananya.secret@example.com",
+            phone: "+919876543210",
+            college: "NIT Bhopal",
+            role: "LEADER",
+          },
+        ],
+        adminUrl: "https://hackathon.hyperlearningtech.in/admin/registrations",
+      },
+      { minimized: true }
+    );
+    const adminAmbFull = renderAmbassadorNoticeHtml({
+      ambassadorName: "Devika <script>x()</script> Joshi",
+      email: "devika@example.com",
+      whatsapp: "+919800011223",
+      organization: "IIT Indore",
+      background: "College / University Student",
+      referralCode: "HLTCA9X2Q",
+      registrationUrl: "https://malicious.site/phish",
+      activatedAt: "2026-11-30T00:00:00.000Z",
+      adminUrl: "https://hackathon.hyperlearningtech.in/admin/ambassadors",
+    });
+    const adminAmbMinimized = renderAmbassadorNoticeHtml(
+      {
+        ambassadorName: "Devika Joshi",
+        email: "devika.private@example.com",
+        whatsapp: "+919800011223",
+        organization: "IIT Indore",
+        referralCode: "HLTCA9X2Q",
+        activatedAt: "2026-11-30T00:00:00.000Z",
+      },
+      { minimized: true }
+    );
+
+    const allRendered = [
+      ack160WithProposal,
+      ack180NoProposal,
+      confirmed200,
+      welcomeMail,
+      adminPartFull,
+      adminAmbFull,
+    ];
+    const allCleanOfUnstop = allRendered.every(
+      (m) =>
+        !/unstop|poweredby|unstoplogo|15,000|₹15000/i.test(m.html) &&
+        m.html.includes('https://hackathon.hyperlearningtech.in/email/hackathon-banner.png') &&
+        m.html.includes('width="600" height="174"') &&
+        m.html.includes('bgcolor="#FFFFFF"') &&
+        !m.html.includes("<script>") &&
+        m.text.length > 80
+    );
+    assert(
+      allCleanOfUnstop,
+      "All 5 email templates include official 600x174 CDN banner, high-contrast ivory layout, plain text & zero Unstop/outdated ₹15,000 branding"
+    );
+
+    assert(
+      ack160WithProposal.html.includes("₹160") &&
+        ack160WithProposal.html.includes("SIRT-20") &&
+        ack160WithProposal.html.includes("HLTCA7K9M") &&
+        ack160WithProposal.html.includes("architecture-v1.pdf") &&
+        ack160WithProposal.html.includes("Payment Verification Pending") &&
+        ack160WithProposal.html.includes("Unverified") &&
+        ack180NoProposal.html.includes("₹180") &&
+        ack180NoProposal.html.includes("Not uploaded (Optional)") &&
+        confirmed200.html.includes("₹200") &&
+        confirmed200.html.includes("CONFIRMED") &&
+        confirmed200.html.includes("https://hackathon.hyperlearningtech.in/rules"),
+      "Participant templates render ₹200/₹180/₹160 amounts, proposal states, unverified pre-confirmation warning & verified rulebook CTA"
+    );
+
+    assert(
+      adminPartFull.html.includes("IST") &&
+        adminPartFull.html.includes("ananya.secret@example.com") &&
+        !adminPartFull.html.includes("evil.attacker.example") &&
+        adminPartMinimized.html.includes("****6543") &&
+        !adminPartMinimized.html.includes("ananya.secret@example.com") &&
+        !adminPartMinimized.html.includes("+919876543210") &&
+        adminAmbFull.html.includes("IST") &&
+        !adminAmbFull.html.includes("malicious.site") &&
+        adminAmbFull.html.includes("https://hackathon.hyperlearningtech.in/register?ref=HLTCA9X2Q") &&
+        !adminAmbMinimized.html.includes("devika.private@example.com") &&
+        !adminAmbMinimized.html.includes("+919800011223"),
+      "Admin templates format IST timestamps, enforce trusted origin URLs, and strip sensitive PII in fallback notices"
+    );
+
+    const quotaErr = classifyProviderError("Daily quota limit exceeded", 429);
+    const ambigErr = classifyProviderError("ETIMEDOUT reading gateway response", 504);
+    const rcptErr = classifyProviderError("550 Mailbox unavailable / user unknown recipient rejected", 422);
+    assert(
+      quotaErr.isQuotaError &&
+        !quotaErr.isAmbiguous &&
+        ambigErr.isAmbiguous &&
+        !ambigErr.isRecipientFailure &&
+        rcptErr.isRecipientFailure &&
+        !rcptErr.isAmbiguous,
+      "Provider error classifier separates quota limits, ambiguous timeouts, and definitive recipient bounces"
+    );
+
+    assert(
+      formatTimestampIst("2026-11-30T00:00:00.000Z").endsWith("IST"),
+      "IST timestamp formatter outputs Asia/Kolkata IST strings"
     );
   }
 

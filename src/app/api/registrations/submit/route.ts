@@ -431,6 +431,8 @@ export async function POST(req: NextRequest) {
               couponCode: validatedCouponCode,
               referralCode: validatedReferralCode,
               transactionReference: data.transactionReference || null,
+              proposalUploaded: Boolean(data.proposal && proposalBuffer && proposalValidation?.valid),
+              proposalFileName: data.proposal?.originalName || null,
             },
             status: "PENDING" as const,
           },
