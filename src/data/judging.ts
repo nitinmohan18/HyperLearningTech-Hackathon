@@ -133,7 +133,7 @@ export const sustainableTrackRubric: TrackCriterion[] = [
     points: 20,
     evaluates: "Creative application of technology, engineering depth, and novel problem-solving methodologies.",
     details: [
-      "Innovative use of software, data models, AI agents, IoT, or systems engineering.",
+      "Innovative use of software, data models, AI agents, simulations, or systems engineering.",
       "Effective technical architecture solving non-trivial technical challenges.",
     ],
   },

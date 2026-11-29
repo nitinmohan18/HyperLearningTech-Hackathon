@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Clock3, Zap, CheckCircle2, Trophy, Globe } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, Clock3, Zap, CheckCircle2, Trophy, Globe } from "lucide-react";
 import { event } from "@/data/event";
 import Clock from "./Clock";
 import { TextRoll } from "@/components/core/text-roll";
@@ -81,6 +81,31 @@ export default function Hero() {
                 <span>Explore Event</span>
               </CreepyButton>
             </a>
+          </div>
+
+          <div className="mt-3.5 sm:mt-4">
+            <Link
+              href="/problem-statements"
+              className="group inline-flex w-full sm:w-auto items-center justify-between gap-3 rounded-xl border border-[#e0b885]/35 bg-[#1b120c]/85 px-4 py-2.5 text-left backdrop-blur-md shadow-[0_4px_16px_rgba(0,0,0,0.35)] transition-all hover:border-[#ffd89b]/60 hover:bg-[#241810]"
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#e0b885]/30 bg-[#2a1c12] text-[#ffd89b]">
+                  <BookOpen size={15} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-[#f5efe5] group-hover:text-white">
+                    Problem Statements
+                  </span>
+                  <span className="block font-mono text-[11px] text-[#cbbca8]">
+                    55 real-world challenges · 11 elective tracks
+                  </span>
+                </span>
+              </span>
+              <ArrowRight
+                size={15}
+                className="shrink-0 text-[#e0b885] transition-transform group-hover:translate-x-0.5"
+              />
+            </Link>
           </div>
         </div>
 

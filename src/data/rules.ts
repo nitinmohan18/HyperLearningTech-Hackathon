@@ -22,10 +22,10 @@ export const rulesData: RuleAccordionItem[] = [
         tag: "Theme",
       },
       {
-        title: "Accepted Project Formats",
+        title: "Accepted Project Formats (Software-Only)",
         description:
-          "Accepted formats include websites, web applications, mobile applications, AI agents, APIs, browser extensions, games, data tools, software applications, IoT systems, and hardware prototypes.",
-        tag: "Scope",
+          "Submissions must be software builds, including websites, web applications, mobile applications, desktop software, AI agents, APIs, browser extensions, games, data tools, and simulations. New hardware builds, physical sensors, IoT devices, embedded systems, and robotics are not permitted; public datasets, existing phone capabilities, and simulated sensor inputs may be used.",
+        tag: "Software Only",
       },
       {
         title: "Unified Squad Participation Structure",

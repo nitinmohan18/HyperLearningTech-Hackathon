@@ -62,6 +62,15 @@ import {
 } from "../src/lib/prisma";
 import { verifyTurnstileToken } from "../src/lib/turnstile";
 import { validateProposalBuffer } from "../src/lib/file-validator";
+import {
+  problemCatalogue,
+  filterAndSortProblems,
+  matchesProblemSearch,
+  getSafeExternalUrl,
+  PDF_DOWNLOAD_FILENAME,
+} from "../src/lib/problem-statements";
+import { readFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
 import JSZip from "jszip";
 
 let passed = 0;
@@ -1363,6 +1372,114 @@ async function runSecurityTests() {
       formatTimestampIst("2026-11-30T00:00:00.000Z").endsWith("IST"),
       "IST timestamp formatter outputs Asia/Kolkata IST strings"
     );
+
+    // Section 17: Problem Statement Catalogue Integrity, Static Safety & Client Filter Logic
+    console.log("\nSection 17: Static Problem Statements Catalogue & Security");
+    {
+      const trackIds = ["CA", "WM", "EI", "WEB", "APP", "AG", "AUT", "FIN", "SEC", "HC", "OPEN"];
+      const countsMatch =
+        problemCatalogue.problems.length === 55 &&
+        problemCatalogue.tracks.length === 11 &&
+        problemCatalogue.sources.length === 41 &&
+        problemCatalogue.participantGuide.length === 7 &&
+        problemCatalogue.problems.every((p, idx) => p.serial === idx + 1) &&
+        trackIds.every((tid) => problemCatalogue.problems.filter((p) => p.trackId === tid).length === 5);
+
+      const sustAwards = problemCatalogue.tracks.filter((t) => t.group === "Sustainability");
+      const sustSum = sustAwards.reduce((acc, t) => acc + (t.awardInr || 0), 0);
+      assert(
+        countsMatch &&
+          sustAwards.length === 3 &&
+          sustSum === 2097 &&
+          problemCatalogue.sustainabilityAwardTotalInr === 2097,
+        "Catalogue preserves 55 problems, 11 tracks (5 each), serials 01-55, 41 sources, 7 guidelines, and ₹2,097 sustainability awards"
+      );
+
+      assert(
+        getSafeExternalUrl("https://www.pib.gov.in/index") === "https://www.pib.gov.in/index" &&
+          getSafeExternalUrl("javascript:alert(1)") === null &&
+          getSafeExternalUrl("data:text/html,<script>") === null &&
+          getSafeExternalUrl("/relative-path") === null,
+        "getSafeExternalUrl enforces http/https protocols and blocks XSS URI schemes"
+      );
+
+      const pdfAbsPath = resolve(process.cwd(), "public/documents/problem-statements.pdf");
+      const pdfBytes = existsSync(pdfAbsPath) ? readFileSync(pdfAbsPath) : Buffer.alloc(0);
+      assert(
+        pdfBytes.length > 50000 &&
+          pdfBytes.subarray(0, 5).toString("ascii") === "%PDF-" &&
+          PDF_DOWNLOAD_FILENAME === "HyperLearningTech_Winter_Hackathon_2026_Problem_Statements.pdf",
+        "Official static catalogue PDF exists at public/documents/problem-statements.pdf with valid PDF signature"
+      );
+
+      const pageCode = readFileSync(
+        resolve(process.cwd(), "src/app/(public)/problem-statements/page.tsx"),
+        "utf8"
+      );
+      const clientCode = readFileSync(
+        resolve(process.cwd(), "src/components/problem-statements/ProblemCatalogueClient.tsx"),
+        "utf8"
+      );
+      assert(
+        !/dangerouslySetInnerHTML|prisma|@\/lib\/prisma|cookies\(|headers\(|force-dynamic|<select\b/i.test(
+          pageCode + clientCode
+        ) &&
+          clientCode.includes("LuxurySelectDropdown") &&
+          !clientCode.includes("Sort: Problem ID Ascending"),
+        "Problem Statements page & client use accessible custom dropdowns without native selects, DB imports, dynamic request APIs, or dangerouslySetInnerHTML"
+      );
+
+      const p1 = problemCatalogue.problems[0]; // HLT-CA-01: heatwave workers weather shift planning
+      assert(
+        matchesProblemSearch(p1, "HLT-CA-01") &&
+          matchesProblemSearch(p1, "ca-01") &&
+          matchesProblemSearch(p1, "01") &&
+          matchesProblemSearch(p1, "heatwave workers") &&
+          !matchesProblemSearch(p1, "medical thresholds"),
+        "Search matches exact/partial IDs and multi-keyword title/keywords only, excluding body prose"
+      );
+
+      const sustOnly = filterAndSortProblems(problemCatalogue.problems, problemCatalogue.tracks, {
+        searchQuery: "",
+        trackFilter: "SUSTAINABILITY",
+        difficultyFilter: "ALL",
+        sortMode: "id-asc",
+      });
+      const openOnly = filterAndSortProblems(problemCatalogue.problems, problemCatalogue.tracks, {
+        searchQuery: "",
+        trackFilter: "OPEN_ELECTIVES",
+        difficultyFilter: "ALL",
+        sortMode: "id-asc",
+      });
+      const easyToHard = filterAndSortProblems(problemCatalogue.problems, problemCatalogue.tracks, {
+        searchQuery: "",
+        trackFilter: "ALL",
+        difficultyFilter: "ALL",
+        sortMode: "easy-hard",
+      });
+      const partial09 = filterAndSortProblems(problemCatalogue.problems, problemCatalogue.tracks, {
+        searchQuery: "09",
+        trackFilter: "WM",
+        difficultyFilter: "ALL",
+        sortMode: "id-asc",
+      });
+      const idDesc = filterAndSortProblems(problemCatalogue.problems, problemCatalogue.tracks, {
+        searchQuery: "",
+        trackFilter: "ALL",
+        difficultyFilter: "Hard",
+        sortMode: "id-desc",
+      });
+      assert(
+        sustOnly.length === 15 &&
+          openOnly.length === 40 &&
+          partial09.length === 1 &&
+          partial09[0].id === "HLT-WM-09" &&
+          easyToHard[0].difficulty === "Easy" &&
+          easyToHard[easyToHard.length - 1].difficulty === "Hard" &&
+          idDesc.every((p, idx) => p.difficulty === "Hard" && (idx === 0 || idDesc[idx - 1].serial > p.serial)),
+        "Combined track group filters, difficulty filters, partial ID filter, and stable serial tie-break sorting behave accurately"
+      );
+    }
   }
 
   console.log("\n=======================================================");

@@ -45,7 +45,7 @@ export const event = {
     "Smart Cities & Public Services",
     "Disaster Management",
     "Productivity & Developer Tools",
-    "Robotics & Internet of Things",
+    "Software Simulations & Civic Systems",
     "Social Innovation",
     "Emerging Technologies",
   ],
@@ -58,7 +58,7 @@ export const event = {
     "Games & Interactive Experiences",
     "Data Tools & Analytics",
     "Software Applications",
-    "IoT Systems & Hardware Prototypes",
+    "Simulations & Software Dashboards",
   ],
   sustainableTrackProblemAreas: [
     "Climate change and climate resilience",

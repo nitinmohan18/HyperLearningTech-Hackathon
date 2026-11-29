@@ -1,0 +1,1605 @@
+{
+  "catalogueTitle": "Optional Reference Catalogue",
+  "event": "HyperLearningTech Winter Hackathon ’26",
+  "version": "1.1",
+  "eventDates": "26–27 December 2026",
+  "eventHours": "10 PM to 10 PM IST",
+  "mode": "Online",
+  "softwareOnly": true,
+  "optionalReferences": true,
+  "problemCount": 55,
+  "trackCount": 11,
+  "researchSourceCount": 41,
+  "sustainabilityAwardTotalInr": 2097,
+  "pdfUrl": "/documents/problem-statements.pdf",
+  "difficultyNote": "Indicative difficulty for a 24-hour software MVP; editorial metadata, not part of the PDF or judging rubric. Actual difficulty depends on scope and team experience.",
+  "keywordNote": "Editorial search keywords; original catalogue text and IDs are preserved.",
+  "participantGuide": [
+    {
+      "title": "Open choice, equal opportunity",
+      "text": "Choose any listed brief, adapt it, combine ideas or bring your own real-world software problem. Listed briefs offer no judging advantage. Web, mobile, desktop, APIs, agents, ML, simulations and automation are welcome."
+    },
+    {
+      "title": "Software only",
+      "text": "The submitted build must be software. Do not build new hardware, sensors, IoT devices, embedded systems or robots. Existing phone features, public satellite imagery, datasets and simulated sensor data may be used as inputs."
+    },
+    {
+      "title": "Build within 24 hours",
+      "text": "Focus on one real user and a working minimum viable product (MVP). The possible challenge and demo evidence are optional examples, not compulsory deliverables. Use public or clearly labelled sample data when live data is unavailable."
+    },
+    {
+      "title": "Solve the problem, not the infrastructure",
+      "text": "Do not spend the hackathon recreating routine authentication/login systems, payment gateways, email/SMS delivery systems or file storage/upload infrastructure from scratch. Reuse secure libraries, services, APIs or sandbox integrations. Build your own problem-specific logic during the event. This is guidance, not an additional eligibility rule; a genuine innovation addressing one of these areas is welcome."
+    },
+    {
+      "title": "Judging and originality",
+      "text": "The official rulebook and published rubric govern judging. Open/Wildcard work is assessed on execution, UI/UX and meaningful technical implementation within that rubric. Complexity alone is not merit. Follow GitHub access and documentation requirements; do not submit a pre-built or copied project. Disclose significant reused components and AI assistance."
+    },
+    {
+      "title": "Responsible use of data",
+      "text": "Use public or licensed data, consent where needed and synthetic records for sensitive examples. No live financial transactions, medical diagnoses, unauthorized security testing or autonomous high-impact actions. Clearly label estimates and simulations."
+    },
+    {
+      "title": "What the research establishes",
+      "text": "Sources document relevant problem areas, not commissioned challenges or validated markets. Verify local assumptions with users. Source links do not guarantee access to a live API."
+    }
+  ],
+  "tracks": [
+    {
+      "id": "CA",
+      "title": "Climate Action",
+      "description": "Climate adaptation and lower-emission decisions using existing information.",
+      "group": "Sustainability",
+      "awardInr": 699,
+      "pdfPage": 4
+    },
+    {
+      "id": "WM",
+      "title": "Waste Management",
+      "description": "Prevent avoidable waste and improve recovery, collection and accountability.",
+      "group": "Sustainability",
+      "awardInr": 699,
+      "pdfPage": 5
+    },
+    {
+      "id": "EI",
+      "title": "Environmental Innovation",
+      "description": "Make environmental information actionable and improve resource stewardship.",
+      "group": "Sustainability",
+      "awardInr": 699,
+      "pdfPage": 6
+    },
+    {
+      "id": "WEB",
+      "title": "Web Development",
+      "description": "Browser-based services, accessible portals and practical full-stack workflows.",
+      "group": "Open Electives",
+      "awardInr": null,
+      "pdfPage": 7
+    },
+    {
+      "id": "APP",
+      "title": "Mobile Applications",
+      "description": "Phone-first experiences designed for everyday use and limited connectivity.",
+      "group": "Open Electives",
+      "awardInr": null,
+      "pdfPage": 8
+    },
+    {
+      "id": "AG",
+      "title": "Agentic AI",
+      "description": "Bounded agents that retrieve, reason, plan or prepare actions under human control.",
+      "group": "Open Electives",
+      "awardInr": null,
+      "pdfPage": 9
+    },
+    {
+      "id": "AUT",
+      "title": "Automation",
+      "description": "Reliable software workflows that remove repetitive work without requiring AI.",
+      "group": "Open Electives",
+      "awardInr": null,
+      "pdfPage": 10
+    },
+    {
+      "id": "FIN",
+      "title": "FinTech & Digital Public Infrastructure",
+      "description": "Trustworthy financial workflows and consent-driven digital services.",
+      "group": "Open Electives",
+      "awardInr": null,
+      "pdfPage": 11
+    },
+    {
+      "id": "SEC",
+      "title": "AI/ML & Cybersecurity",
+      "description": "Measured machine learning and defensive security; no unauthorized testing.",
+      "group": "Open Electives",
+      "awardInr": null,
+      "pdfPage": 12
+    },
+    {
+      "id": "HC",
+      "title": "Healthcare & Well-being",
+      "description": "Non-diagnostic, privacy-conscious software that supports people and care teams.",
+      "group": "Open Electives",
+      "awardInr": null,
+      "pdfPage": 13
+    },
+    {
+      "id": "OPEN",
+      "title": "Open Innovation / Wildcard",
+      "description": "Choose any real software-solvable problem, including an idea not listed here.",
+      "group": "Open Electives",
+      "awardInr": null,
+      "pdfPage": 14
+    }
+  ],
+  "problems": [
+    {
+      "id": "HLT-CA-01",
+      "serial": 1,
+      "trackId": "CA",
+      "title": "Heat-risk work planning for outdoor workers",
+      "problem": "Outdoor workers such as delivery riders and construction workers face extreme heat. General weather warnings may not tell them when to take breaks or change their work schedule.",
+      "possibleChallenge": "Design software that turns official heat alerts into location- and shift-specific planning, with clear timestamps, accessible guidance and a way to communicate changes. Do not invent medical thresholds.",
+      "demoEvidence": "Demonstrate a changed shift after an alert and a stale-data warning; compare minutes of work scheduled during flagged periods.",
+      "researchAnchor": "[1]",
+      "sourceIds": [
+        1
+      ],
+      "pdfPage": 4,
+      "difficulty": "Moderate",
+      "keywords": [
+        "heatwave",
+        "workers",
+        "weather",
+        "shift planning"
+      ]
+    },
+    {
+      "id": "HLT-CA-02",
+      "serial": 2,
+      "trackId": "CA",
+      "title": "Flood warning to neighbourhood action",
+      "problem": "During floods, residents and volunteers need to know which areas are affected and what to do next. Official warnings and local resource information can be difficult to bring together.",
+      "possibleChallenge": "Build a locality-level coordination tool that links official alerts to a preparedness checklist, contact directory or resource map. Use historical flood events or simulated alerts, with clearly labelled uncertainty.",
+      "demoEvidence": "Replay a historical warning and show how two affected users receive relevant actions; never label an unverified route as safe.",
+      "researchAnchor": "[2]",
+      "sourceIds": [
+        2
+      ],
+      "pdfPage": 4,
+      "difficulty": "Moderate",
+      "keywords": [
+        "flood",
+        "disaster",
+        "alerts",
+        "preparedness"
+      ]
+    },
+    {
+      "id": "HLT-CA-03",
+      "serial": 3,
+      "trackId": "CA",
+      "title": "Weather advisory last-mile delivery for farmers",
+      "problem": "Farmers need timely advice on when to irrigate, harvest or protect crops. Long weather bulletins, language barriers and weak internet can make useful advice hard to follow.",
+      "possibleChallenge": "Turn published agromet advisories into searchable, local-language task calendars with source links, expiry dates and offline access. Support one crop and district initially; do not invent chemical dosages.",
+      "demoEvidence": "Show that changing the bulletin updates the task and that expired advice is visibly marked.",
+      "researchAnchor": "[3],[20]",
+      "sourceIds": [
+        3,
+        20
+      ],
+      "pdfPage": 4,
+      "difficulty": "Moderate",
+      "keywords": [
+        "agriculture",
+        "farmers",
+        "weather",
+        "offline"
+      ]
+    },
+    {
+      "id": "HLT-CA-04",
+      "serial": 4,
+      "trackId": "CA",
+      "title": "Electricity bill anomaly investigation",
+      "problem": "Hostels and small businesses sometimes receive unexpectedly high electricity bills. They may not know whether the increase comes from longer billing periods, higher usage or changed operating hours.",
+      "possibleChallenge": "Use bills or CSV meter exports to normalize consumption by billing days, find unusual changes and compare practical conservation scenarios with transparent assumptions.",
+      "demoEvidence": "Identify seeded anomalies in six months of sample bills and estimate savings without claiming measured reductions.",
+      "researchAnchor": "[4]",
+      "sourceIds": [
+        4
+      ],
+      "pdfPage": 4,
+      "difficulty": "Moderate",
+      "keywords": [
+        "electricity",
+        "bills",
+        "energy",
+        "anomaly"
+      ]
+    },
+    {
+      "id": "HLT-CA-05",
+      "serial": 5,
+      "trackId": "CA",
+      "title": "Lower-emission campus commuting",
+      "problem": "Students and staff may rely on private vehicles because shared transport options are difficult to compare. They need clear information about cost, travel time and estimated emissions.",
+      "possibleChallenge": "Create a trip comparison tool using public schedules or sample routes. Compare walking, bus, shared rides and private travel with editable emission factors and occupancy; account for accessibility and travel time.",
+      "demoEvidence": "Compare three realistic routes, explain the estimates and show when a lower-emission option is impractical.",
+      "researchAnchor": "[5],[6]",
+      "sourceIds": [
+        5,
+        6
+      ],
+      "pdfPage": 4,
+      "difficulty": "Moderate",
+      "keywords": [
+        "commute",
+        "transport",
+        "emissions",
+        "campus"
+      ]
+    },
+    {
+      "id": "HLT-WM-06",
+      "serial": 6,
+      "trackId": "WM",
+      "title": "Canteen surplus rescue before closing",
+      "problem": "Canteens and event venues sometimes have safe surplus food, but donation groups may not be able to collect it in time. Delays and poor coordination can lead to avoidable food waste.",
+      "possibleChallenge": "Design a time-window-based donor and verified agency workflow: quantity, preparation time, acceptance checklist, pickup confirmation and expiry. Follow food-safety guidance; do not claim the app can certify food safety.",
+      "demoEvidence": "Simulate competing donations and a missed pickup, showing how unsafe or expired listings are removed.",
+      "researchAnchor": "[7],[8]",
+      "sourceIds": [
+        7,
+        8
+      ],
+      "pdfPage": 5,
+      "difficulty": "Moderate",
+      "keywords": [
+        "food donation",
+        "canteen",
+        "NGO",
+        "expiry"
+      ]
+    },
+    {
+      "id": "HLT-WM-07",
+      "serial": 7,
+      "trackId": "WM",
+      "title": "Segregation mistakes at source",
+      "problem": "Residents often struggle to decide which bin to use for batteries, sanitary waste or food-stained packaging. Wrong sorting makes waste collection and recycling harder.",
+      "possibleChallenge": "Build a locality-specific disposal guide with searchable item rules, uncertainty for ambiguous items and feedback for residents or sanitation teams. Photos may be an optional input, not the sole authority.",
+      "demoEvidence": "Test the guide on 20 ordinary and ambiguous items; show correct handling of special-care waste and unknowns.",
+      "researchAnchor": "[9]",
+      "sourceIds": [
+        9
+      ],
+      "pdfPage": 5,
+      "difficulty": "Easy",
+      "keywords": [
+        "recycling",
+        "segregation",
+        "disposal",
+        "bins"
+      ]
+    },
+    {
+      "id": "HLT-WM-08",
+      "serial": 8,
+      "trackId": "WM",
+      "title": "E-waste handover and repair decisions",
+      "problem": "People with broken phones or laptops may not know where to repair, reuse or recycle them safely. They may also worry about personal data left on their devices.",
+      "possibleChallenge": "Create a handover workflow that records device condition, repair options, registered recycler evidence and pickup receipt. Include a safe data-removal checklist; never promise guaranteed data erasure.",
+      "demoEvidence": "Trace one sample device from intake through a verified or mock handover, including a rejected listing.",
+      "researchAnchor": "[10]",
+      "sourceIds": [
+        10
+      ],
+      "pdfPage": 5,
+      "difficulty": "Moderate",
+      "keywords": [
+        "e-waste",
+        "repair",
+        "recycling",
+        "privacy"
+      ]
+    },
+    {
+      "id": "HLT-WM-09",
+      "serial": 9,
+      "trackId": "WM",
+      "title": "Construction debris reuse and traceability",
+      "problem": "Small contractors may have reusable doors, tiles or other materials after renovation. Finding suitable buyers or recyclers and keeping disposal records can be difficult.",
+      "possibleChallenge": "Design a digital inventory and handover register that distinguishes reusable materials from waste, checks receiver status and tracks collection evidence.",
+      "demoEvidence": "Match a sample batch to an appropriate receiver, record the receipt and flag an unverified recipient.",
+      "researchAnchor": "[11]",
+      "sourceIds": [
+        11
+      ],
+      "pdfPage": 5,
+      "difficulty": "Moderate",
+      "keywords": [
+        "construction",
+        "materials",
+        "reuse",
+        "traceability"
+      ]
+    },
+    {
+      "id": "HLT-WM-10",
+      "serial": 10,
+      "trackId": "WM",
+      "title": "Crop residue collection scheduling",
+      "problem": "Farmers have a short window to clear crop residue after harvest. If buyers or transport are unavailable at the right time, avoiding residue burning becomes harder.",
+      "possibleChallenge": "Build a shared scheduling and matching tool using village locations, approximate quantities, buyer capacity, pickup windows and transport constraints. Use mock transactions only.",
+      "demoEvidence": "Compare a manual schedule against an optimized sample schedule, reporting uncollected tonnes and travel distance.",
+      "researchAnchor": "[12]",
+      "sourceIds": [
+        12
+      ],
+      "pdfPage": 5,
+      "difficulty": "Hard",
+      "keywords": [
+        "crop residue",
+        "agriculture",
+        "logistics",
+        "scheduling"
+      ]
+    },
+    {
+      "id": "HLT-EI-11",
+      "serial": 11,
+      "trackId": "EI",
+      "title": "Groundwater risk for borewell-dependent communities",
+      "problem": "Villages and housing societies that depend on borewells need to understand changes in groundwater levels. Old or missing readings can make it hard to plan for water shortages.",
+      "possibleChallenge": "Build an interactive water-level evidence dashboard with observation date, seasonal comparison, uncertainty and a community planning log. Use published records or clearly marked sample data.",
+      "demoEvidence": "Show a declining trend and a missing-measurement case without claiming a particular borewell will fail.",
+      "researchAnchor": "[13]",
+      "sourceIds": [
+        13
+      ],
+      "pdfPage": 6,
+      "difficulty": "Moderate",
+      "keywords": [
+        "groundwater",
+        "borewell",
+        "water",
+        "drought"
+      ]
+    },
+    {
+      "id": "HLT-EI-12",
+      "serial": 12,
+      "trackId": "EI",
+      "title": "River water-quality evidence tracker",
+      "problem": "River water-quality reports are often spread across different sampling stations and dates. Volunteers and officials need to compare the results without mistaking a photo or a report for proof of pollution.",
+      "possibleChallenge": "Build a station-level timeline of published indicators, applicable reference thresholds and follow-up tasks. Distinguish measured data from citizen reports and avoid attributing pollution without evidence.",
+      "demoEvidence": "Display two stations with different dates and flag incomplete observations; explain what requires laboratory confirmation.",
+      "researchAnchor": "[14]",
+      "sourceIds": [
+        14
+      ],
+      "pdfPage": 6,
+      "difficulty": "Moderate",
+      "keywords": [
+        "river",
+        "pollution",
+        "water quality",
+        "evidence"
+      ]
+    },
+    {
+      "id": "HLT-EI-13",
+      "serial": 13,
+      "trackId": "EI",
+      "title": "Forest-cover alert triage",
+      "problem": "Satellite alerts can show changes in forest cover, but not every change means illegal tree cutting. Fire, seasonal changes or image errors may also explain an alert.",
+      "possibleChallenge": "Create a review workspace combining public forest alerts, dated imagery and reviewer annotations. Prioritize clusters and record why an alert was escalated or dismissed.",
+      "demoEvidence": "Review a small alert dataset and demonstrate an auditable workflow including a false positive.",
+      "researchAnchor": "[15]",
+      "sourceIds": [
+        15
+      ],
+      "pdfPage": 6,
+      "difficulty": "Hard",
+      "keywords": [
+        "forest",
+        "satellite",
+        "alerts",
+        "deforestation"
+      ]
+    },
+    {
+      "id": "HLT-EI-14",
+      "serial": 14,
+      "trackId": "EI",
+      "title": "Air-quality information with uncertainty",
+      "problem": "People planning outdoor activities may see a city-wide air-quality reading that is old or far from their location. They need to know which readings are available and how reliable they are.",
+      "possibleChallenge": "Create an accessible station-based air-quality viewer with timestamp, nearest available reading, missing-data handling and links to official guidance. Optional forecasting must be evaluated against held-out data.",
+      "demoEvidence": "Demonstrate a station outage and compare data coverage; never present inferred values as measured AQI.",
+      "researchAnchor": "[16]",
+      "sourceIds": [
+        16
+      ],
+      "pdfPage": 6,
+      "difficulty": "Moderate",
+      "keywords": [
+        "AQI",
+        "pollution",
+        "air quality",
+        "data coverage"
+      ]
+    },
+    {
+      "id": "HLT-EI-15",
+      "serial": 15,
+      "trackId": "EI",
+      "title": "Campus resource audit and conservation tracking",
+      "problem": "Colleges may record electricity, water and waste in separate spreadsheets. This makes it difficult to spot wasteful practices and check whether conservation efforts are working.",
+      "possibleChallenge": "Build a resource audit workflow that standardizes monthly records, normalizes by occupancy or floor area, assigns conservation tasks and tracks before-and-after changes with assumptions.",
+      "demoEvidence": "Demonstrate one campus baseline, a corrective action and an auditable change report using sample data.",
+      "researchAnchor": "[4],[9],[13]",
+      "sourceIds": [
+        4,
+        9,
+        13
+      ],
+      "pdfPage": 6,
+      "difficulty": "Moderate",
+      "keywords": [
+        "campus",
+        "energy",
+        "water",
+        "waste",
+        "audit"
+      ]
+    },
+    {
+      "id": "HLT-WEB-16",
+      "serial": 16,
+      "trackId": "WEB",
+      "title": "Scholarship application readiness",
+      "problem": "Students applying for scholarships may miss deadlines, forget documents or misunderstand eligibility rules. Application and college verification dates can also differ.",
+      "possibleChallenge": "Design a web workspace that converts a small set of official scholarship notices into eligibility explanations, document checklists and deadline reminders. Link directly to official application pages.",
+      "demoEvidence": "Use three fictional student profiles and show how missing documents and changed deadlines affect the checklist.",
+      "researchAnchor": "[17]",
+      "sourceIds": [
+        17
+      ],
+      "pdfPage": 7,
+      "difficulty": "Moderate",
+      "keywords": [
+        "scholarship",
+        "education",
+        "eligibility",
+        "deadline"
+      ]
+    },
+    {
+      "id": "HLT-WEB-17",
+      "serial": 17,
+      "trackId": "WEB",
+      "title": "Consumer complaint evidence organizer",
+      "problem": "Customers seeking a refund or warranty repair may have receipts, messages and complaint numbers stored in different places. Missing evidence makes it harder to follow up.",
+      "possibleChallenge": "Build a private case timeline that organizes evidence, records company responses, drafts a concise complaint and links to the National Consumer Helpline. No automatic submission without user approval.",
+      "demoEvidence": "Create a sample complaint pack with redacted evidence and an exportable timeline.",
+      "researchAnchor": "[18]",
+      "sourceIds": [
+        18
+      ],
+      "pdfPage": 7,
+      "difficulty": "Easy",
+      "keywords": [
+        "consumer",
+        "refund",
+        "warranty",
+        "complaints"
+      ]
+    },
+    {
+      "id": "HLT-WEB-18",
+      "serial": 18,
+      "trackId": "WEB",
+      "title": "Accessible form quality workspace",
+      "problem": "People who use screen readers or keyboards may struggle with online forms that have unclear labels, errors or navigation. Website owners need a practical way to find and fix these issues.",
+      "possibleChallenge": "Develop a web application for maintainers to inspect authorized test pages, flag common accessibility defects and track remediation, including manual review tasks.",
+      "demoEvidence": "Show before-and-after results on a deliberately inaccessible test form and verify keyboard-only completion.",
+      "researchAnchor": "[19]",
+      "sourceIds": [
+        19
+      ],
+      "pdfPage": 7,
+      "difficulty": "Moderate",
+      "keywords": [
+        "accessibility",
+        "screen reader",
+        "forms",
+        "keyboard"
+      ]
+    },
+    {
+      "id": "HLT-WEB-19",
+      "serial": 19,
+      "trackId": "WEB",
+      "title": "Legal aid navigation for first-time applicants",
+      "problem": "People who cannot afford a lawyer may not know where to request free legal aid, what documents they need or whom to contact in their district.",
+      "possibleChallenge": "Create a simple web navigator for public legal-aid eligibility information, district contact discovery and a user-controlled document checklist. Do not offer individualized legal advice or guarantee eligibility.",
+      "demoEvidence": "Demonstrate two fictional applicants and a direct referral to the appropriate official source.",
+      "researchAnchor": "[21]",
+      "sourceIds": [
+        21
+      ],
+      "pdfPage": 7,
+      "difficulty": "Easy",
+      "keywords": [
+        "legal aid",
+        "eligibility",
+        "district",
+        "documents"
+      ]
+    },
+    {
+      "id": "HLT-WEB-20",
+      "serial": 20,
+      "trackId": "WEB",
+      "title": "Public grievance follow-through",
+      "problem": "People reporting problems with public services may lose track of complaint numbers, replies and deadlines. They need an easy way to follow up through the proper official channels.",
+      "possibleChallenge": "Build a personal grievance tracker that records references and deadlines, groups evidence and links to official submission/status pages. Use user-entered or mock records.",
+      "demoEvidence": "Demonstrate submission tracking, a follow-up reminder and closure with evidence, without accessing government accounts.",
+      "researchAnchor": "[22]",
+      "sourceIds": [
+        22
+      ],
+      "pdfPage": 7,
+      "difficulty": "Easy",
+      "keywords": [
+        "grievance",
+        "public services",
+        "complaints",
+        "follow-up"
+      ]
+    },
+    {
+      "id": "HLT-APP-21",
+      "serial": 21,
+      "trackId": "APP",
+      "title": "Offline bus journey and transfer planning",
+      "problem": "Bus passengers may lose access to route information when mobile data is weak. A missed connection can cause long delays, especially on unfamiliar routes.",
+      "possibleChallenge": "Develop a mobile journey planner with cached route data, transfer instructions and clearly marked timetable freshness; allow users to compare walking and transfer requirements.",
+      "demoEvidence": "Find two journeys from a static dataset with the network turned off, showing when live information is unavailable.",
+      "researchAnchor": "[6]",
+      "sourceIds": [
+        6
+      ],
+      "pdfPage": 8,
+      "difficulty": "Hard",
+      "keywords": [
+        "bus",
+        "transit",
+        "offline",
+        "routing"
+      ]
+    },
+    {
+      "id": "HLT-APP-22",
+      "serial": 22,
+      "trackId": "APP",
+      "title": "Road-hazard reporting and follow-up",
+      "problem": "Pedestrians and riders encounter potholes and blocked crossings. Repeated reports can be hard to track, and people may not know whether an issue has been resolved.",
+      "possibleChallenge": "Build an app for timestamped location reports, safe photo submission, duplicate clustering and local follow-up. Protect reporter identity and avoid encouraging users to photograph while moving.",
+      "demoEvidence": "Merge repeated reports of one sample hazard and demonstrate a safe submission and status update.",
+      "researchAnchor": "[23]",
+      "sourceIds": [
+        23
+      ],
+      "pdfPage": 8,
+      "difficulty": "Moderate",
+      "keywords": [
+        "potholes",
+        "road safety",
+        "maps",
+        "reporting"
+      ]
+    },
+    {
+      "id": "HLT-APP-23",
+      "serial": 23,
+      "trackId": "APP",
+      "title": "Ration portability navigation for migrant households",
+      "problem": "Families moving to another state for work may not know how to use ration portability or find official help if they face problems at a ration shop.",
+      "possibleChallenge": "Create an offline-friendly multilingual guide explaining ONORC procedures, user-controlled checklists and official grievance links. Do not collect Aadhaar numbers or claim access to beneficiary records.",
+      "demoEvidence": "Demonstrate a mock relocation scenario in two languages and guide the user to the relevant official service.",
+      "researchAnchor": "[24],[20]",
+      "sourceIds": [
+        24,
+        20
+      ],
+      "pdfPage": 8,
+      "difficulty": "Easy",
+      "keywords": [
+        "ration",
+        "ONORC",
+        "migrants",
+        "multilingual"
+      ]
+    },
+    {
+      "id": "HLT-APP-24",
+      "serial": 24,
+      "trackId": "APP",
+      "title": "First-mile teleconsultation preparation",
+      "problem": "Patients preparing for an online medical appointment may struggle to gather prescriptions, notes and questions, especially when internet access is limited.",
+      "possibleChallenge": "Develop a mobile preparation tool for appointment notes, questions, existing prescriptions and a lightweight checklist, with clear links to official telemedicine services. Avoid diagnosis and appointment promises.",
+      "demoEvidence": "Create an offline sample consultation pack and share it only after the user explicitly approves.",
+      "researchAnchor": "[25]",
+      "sourceIds": [
+        25
+      ],
+      "pdfPage": 8,
+      "difficulty": "Easy",
+      "keywords": [
+        "telemedicine",
+        "appointments",
+        "offline",
+        "health"
+      ]
+    },
+    {
+      "id": "HLT-APP-25",
+      "serial": 25,
+      "trackId": "APP",
+      "title": "Job opportunity verification notebook",
+      "problem": "Students receiving job offers through messaging apps may not know how to verify a vacancy before sharing personal documents or paying a requested fee.",
+      "possibleChallenge": "Build a phone-first private notebook to save opportunities, link to employer websites, record verification steps and warn about unverified payment requests. Avoid labelling a recruiter fraudulent without evidence.",
+      "demoEvidence": "Run three synthetic listings through the checklist and distinguish verified sources from unresolved claims.",
+      "researchAnchor": "[26]",
+      "sourceIds": [
+        26
+      ],
+      "pdfPage": 8,
+      "difficulty": "Easy",
+      "keywords": [
+        "jobs",
+        "verification",
+        "recruitment",
+        "scams"
+      ]
+    },
+    {
+      "id": "HLT-AG-26",
+      "serial": 26,
+      "trackId": "AG",
+      "title": "Scheme discovery and application planning agent",
+      "problem": "People looking for government benefits must check eligibility rules, documents and application deadlines across multiple pages. Incorrect or outdated advice can waste their time.",
+      "possibleChallenge": "Design an agent that retrieves a small corpus of official scheme pages, asks only necessary questions, cites rules and produces a personalized checklist. Keep submissions human-approved.",
+      "demoEvidence": "Evaluate answers on five fictional profiles, including one ineligible case and one with insufficient information.",
+      "researchAnchor": "[27]",
+      "sourceIds": [
+        27
+      ],
+      "pdfPage": 9,
+      "difficulty": "Hard",
+      "keywords": [
+        "government schemes",
+        "eligibility",
+        "RAG",
+        "agent"
+      ]
+    },
+    {
+      "id": "HLT-AG-27",
+      "serial": 27,
+      "trackId": "AG",
+      "title": "Multilingual public-service navigation agent",
+      "problem": "People who cannot read English comfortably may struggle with public-service notices and online forms. A translation alone may not explain what they need to do next.",
+      "possibleChallenge": "Create a source-grounded voice or text agent that interprets a public service workflow in two languages, identifies missing details and provides a step-by-step plan with citations. Never request passwords or OTPs.",
+      "demoEvidence": "Test five scripted tasks and show safe refusal when the requested action falls outside the documented workflow.",
+      "researchAnchor": "[20],[19]",
+      "sourceIds": [
+        20,
+        19
+      ],
+      "pdfPage": 9,
+      "difficulty": "Hard",
+      "keywords": [
+        "multilingual",
+        "public services",
+        "voice",
+        "agent"
+      ]
+    },
+    {
+      "id": "HLT-AG-28",
+      "serial": 28,
+      "trackId": "AG",
+      "title": "Supplier obligation and deadline assistant",
+      "problem": "Small businesses may miss delivery deadlines, payment dates or document requirements because important details are scattered across contracts, invoices and messages.",
+      "possibleChallenge": "Build an agent that extracts obligations from synthetic agreements, links every claim to its clause, checks dates and drafts reminders for human approval. No autonomous legal advice or debt collection.",
+      "demoEvidence": "Evaluate extraction against a labelled sample agreement set, including an ambiguous or contradictory clause.",
+      "researchAnchor": "[28]",
+      "sourceIds": [
+        28
+      ],
+      "pdfPage": 9,
+      "difficulty": "Hard",
+      "keywords": [
+        "contracts",
+        "invoices",
+        "deadlines",
+        "agent"
+      ]
+    },
+    {
+      "id": "HLT-AG-29",
+      "serial": 29,
+      "trackId": "AG",
+      "title": "Grievance evidence preparation agent",
+      "problem": "People with unresolved service complaints may find it difficult to organise a long history of messages and evidence into a clear account for an official complaint.",
+      "possibleChallenge": "Build an agent that extracts a chronology from user-provided sample messages, identifies missing evidence, drafts a factual summary and suggests an official channel. Require review before export or submission.",
+      "demoEvidence": "Show a disputed event retained as uncertain and trace every factual claim to an input document.",
+      "researchAnchor": "[18],[22]",
+      "sourceIds": [
+        18,
+        22
+      ],
+      "pdfPage": 9,
+      "difficulty": "Hard",
+      "keywords": [
+        "complaints",
+        "evidence",
+        "documents",
+        "agent"
+      ]
+    },
+    {
+      "id": "HLT-AG-30",
+      "serial": 30,
+      "trackId": "AG",
+      "title": "Human-approved cyber incident triage agent",
+      "problem": "Small organisations may receive suspicious emails or security alerts without knowing which ones need urgent attention or what safe steps to take next.",
+      "possibleChallenge": "Create a read-only agent that groups synthetic alerts, retrieves a trusted response playbook, recommends actions and prepares a review ticket. No live scanning or automated blocking.",
+      "demoEvidence": "Test a benign and suspicious alert plus a malicious instruction embedded in an input; demonstrate bounded permissions.",
+      "researchAnchor": "[29],[30]",
+      "sourceIds": [
+        29,
+        30
+      ],
+      "pdfPage": 9,
+      "difficulty": "Hard",
+      "keywords": [
+        "cybersecurity",
+        "incident",
+        "triage",
+        "agent"
+      ]
+    },
+    {
+      "id": "HLT-AUT-31",
+      "serial": 31,
+      "trackId": "AUT",
+      "title": "Document intake and verification queue",
+      "problem": "College offices receive paperwork with missing or repeated documents and inconsistent details. Staff spend time checking each application and requesting corrections.",
+      "possibleChallenge": "Build a configurable intake pipeline with file metadata checks, duplicate detection, role-based review, missing-document reminders and an audit log. Use synthetic records.",
+      "demoEvidence": "Process a batch of 20 applications, route exceptions for review and demonstrate idempotent reprocessing.",
+      "researchAnchor": "[17],[31]",
+      "sourceIds": [
+        17,
+        31
+      ],
+      "pdfPage": 10,
+      "difficulty": "Moderate",
+      "keywords": [
+        "documents",
+        "office",
+        "workflow",
+        "verification"
+      ]
+    },
+    {
+      "id": "HLT-AUT-32",
+      "serial": 32,
+      "trackId": "AUT",
+      "title": "Public dataset cleaning and provenance pipeline",
+      "problem": "Researchers and students often combine datasets with different formats, missing values and duplicate rows. Unnoticed errors can lead to misleading results.",
+      "possibleChallenge": "Develop a reusable ingestion pipeline that validates schema, quarantines invalid rows, preserves originals and generates a quality report with transformations.",
+      "demoEvidence": "Run the pipeline twice on a deliberately messy public or synthetic dataset; compare counts and show recoverable errors.",
+      "researchAnchor": "[32]",
+      "sourceIds": [
+        32
+      ],
+      "pdfPage": 10,
+      "difficulty": "Moderate",
+      "keywords": [
+        "datasets",
+        "ETL",
+        "data quality",
+        "provenance"
+      ]
+    },
+    {
+      "id": "HLT-AUT-33",
+      "serial": 33,
+      "trackId": "AUT",
+      "title": "Small supplier invoice-to-follow-up workflow",
+      "problem": "Small suppliers may track invoices, deliveries and payments in separate tools. Unpaid or disputed orders can be missed when follow-ups are done manually.",
+      "possibleChallenge": "Build a deterministic workflow linking purchase orders, invoice numbers and due dates, routing mismatches to review and drafting reminders. Do not send unsolicited messages or automatically impose penalties.",
+      "demoEvidence": "Reconcile a synthetic invoice batch and show a duplicate and a disputed delivery being held for review.",
+      "researchAnchor": "[28]",
+      "sourceIds": [
+        28
+      ],
+      "pdfPage": 10,
+      "difficulty": "Moderate",
+      "keywords": [
+        "invoices",
+        "suppliers",
+        "reconciliation",
+        "reminders"
+      ]
+    },
+    {
+      "id": "HLT-AUT-34",
+      "serial": 34,
+      "trackId": "AUT",
+      "title": "Nonprofit food pickup exception desk",
+      "problem": "Food donation volunteers may cancel or become unavailable at short notice. Coordinators need to reassign pickups without double-booking or missing safe collection windows.",
+      "possibleChallenge": "Automate a capacity-aware task queue, cancellation handling, duplicate prevention and deadline escalation for a fictional food recovery organisation.",
+      "demoEvidence": "Show an interrupted pickup being reassigned once, with an audit trail and expiry handling.",
+      "researchAnchor": "[7]",
+      "sourceIds": [
+        7
+      ],
+      "pdfPage": 10,
+      "difficulty": "Hard",
+      "keywords": [
+        "food rescue",
+        "NGO",
+        "logistics",
+        "queue"
+      ]
+    },
+    {
+      "id": "HLT-AUT-35",
+      "serial": 35,
+      "trackId": "AUT",
+      "title": "Clinic follow-up task orchestration",
+      "problem": "Clinic staff may lose track of appointment reminders and missed follow-ups. Repeated manual calls take time, especially when records are spread across tools.",
+      "possibleChallenge": "Create a consent-based workflow that schedules reminders from clinician-entered dates, records acknowledgements and routes missed tasks to staff. Use synthetic patients only.",
+      "demoEvidence": "Demonstrate opt-out, failed notification recovery and no duplicate reminder after a retry.",
+      "researchAnchor": "[25],[33]",
+      "sourceIds": [
+        25,
+        33
+      ],
+      "pdfPage": 10,
+      "difficulty": "Moderate",
+      "keywords": [
+        "clinic",
+        "reminders",
+        "appointments",
+        "workflow"
+      ]
+    },
+    {
+      "id": "HLT-FIN-36",
+      "serial": 36,
+      "trackId": "FIN",
+      "title": "UPI payment reconciliation for micro-merchants",
+      "problem": "Shopkeepers receiving many UPI payments may struggle to match payments to orders. A screenshot alone does not prove that the money has reached their account.",
+      "possibleChallenge": "Build a reconciliation tool comparing mock order IDs, transaction references and bank statement exports, with duplicate detection and a manual verification queue. Do not move real money.",
+      "demoEvidence": "Match a sample batch and isolate duplicate, missing and amount-mismatch cases without marking them paid.",
+      "researchAnchor": "[34],[35]",
+      "sourceIds": [
+        34,
+        35
+      ],
+      "pdfPage": 11,
+      "difficulty": "Moderate",
+      "keywords": [
+        "UPI",
+        "payment",
+        "reconciliation",
+        "merchant"
+      ]
+    },
+    {
+      "id": "HLT-FIN-37",
+      "serial": 37,
+      "trackId": "FIN",
+      "title": "Digital payment dispute readiness",
+      "problem": "When a digital payment is pending or wrongly debited, users may not know which evidence to save or which official complaint channel to use.",
+      "possibleChallenge": "Create a personal transaction-dispute organizer with status timeline, redacted evidence export and appropriate complaint links. Never request banking credentials.",
+      "demoEvidence": "Demonstrate a pending transaction and a duplicate debit, with distinct next steps and no claim of recovery.",
+      "researchAnchor": "[35]",
+      "sourceIds": [
+        35
+      ],
+      "pdfPage": 11,
+      "difficulty": "Easy",
+      "keywords": [
+        "payment",
+        "dispute",
+        "complaint",
+        "evidence"
+      ]
+    },
+    {
+      "id": "HLT-FIN-38",
+      "serial": 38,
+      "trackId": "FIN",
+      "title": "Cash-flow visibility for small suppliers",
+      "problem": "Small suppliers can struggle to plan expenses when customers pay invoices late. They need a clear picture of how delayed payments affect available cash.",
+      "possibleChallenge": "Build a cash-flow scenario model using invoice due dates, expected receipts, expenses and payment delay assumptions. Show alternative scenarios instead of giving lending advice.",
+      "demoEvidence": "Demonstrate how a delayed invoice affects projected liquidity and show assumptions clearly.",
+      "researchAnchor": "[28]",
+      "sourceIds": [
+        28
+      ],
+      "pdfPage": 11,
+      "difficulty": "Moderate",
+      "keywords": [
+        "cash flow",
+        "invoices",
+        "MSME",
+        "forecast"
+      ]
+    },
+    {
+      "id": "HLT-FIN-39",
+      "serial": 39,
+      "trackId": "FIN",
+      "title": "Consent and revocation for financial data",
+      "problem": "People sharing financial information may not know what data is requested, why it is needed, how long it will be used or how to withdraw permission.",
+      "possibleChallenge": "Prototype a mock consent manager showing requested data, recipient, purpose, duration, access history and revocation. No real financial APIs or credentials are necessary.",
+      "demoEvidence": "Demonstrate granting and revoking access and rejecting a request outside the agreed scope.",
+      "researchAnchor": "[36],[31]",
+      "sourceIds": [
+        36,
+        31
+      ],
+      "pdfPage": 11,
+      "difficulty": "Moderate",
+      "keywords": [
+        "consent",
+        "privacy",
+        "financial data",
+        "revocation"
+      ]
+    },
+    {
+      "id": "HLT-FIN-40",
+      "serial": 40,
+      "trackId": "FIN",
+      "title": "Purpose-limited document verification",
+      "problem": "Applicants may submit the same certificates to several organisations without knowing who keeps a copy or whether access can be withdrawn.",
+      "possibleChallenge": "Design a sandbox document-sharing flow using synthetic certificates, expiring access, recipient verification and an audit log. Clearly distinguish verified issuer records from user-uploaded files.",
+      "demoEvidence": "Share one mock certificate, revoke access and demonstrate an expired or forged reference being rejected.",
+      "researchAnchor": "[37],[31]",
+      "sourceIds": [
+        37,
+        31
+      ],
+      "pdfPage": 11,
+      "difficulty": "Hard",
+      "keywords": [
+        "DigiLocker",
+        "certificates",
+        "verification",
+        "documents"
+      ]
+    },
+    {
+      "id": "HLT-SEC-41",
+      "serial": 41,
+      "trackId": "SEC",
+      "title": "Recruitment scam risk screening",
+      "problem": "Job seekers may face fake job offers, impersonated recruiters or requests for upfront payments. They need help identifying warning signs without relying on unsupported accusations.",
+      "possibleChallenge": "Develop a risk-screening model or rules-plus-ML pipeline for synthetic or licensed job listings. Explain signals and uncertainty; do not publish accusations about real people.",
+      "demoEvidence": "Evaluate precision and recall on a labelled set and show examples of false positives and false negatives.",
+      "researchAnchor": "[26],[29]",
+      "sourceIds": [
+        26,
+        29
+      ],
+      "pdfPage": 12,
+      "difficulty": "Hard",
+      "keywords": [
+        "recruitment",
+        "scams",
+        "classification",
+        "ML"
+      ]
+    },
+    {
+      "id": "HLT-SEC-42",
+      "serial": 42,
+      "trackId": "SEC",
+      "title": "Phishing message triage for small businesses",
+      "problem": "Small businesses can receive phishing emails or fake invoice messages without having a dedicated security team to check them.",
+      "possibleChallenge": "Build a defensive classifier that inspects supplied messages and URL metadata offline, explains suspicious indicators and links to safe reporting guidance. Never open live malicious links.",
+      "demoEvidence": "Evaluate on safe labelled samples, report false alarms and demonstrate a privacy-preserving review queue.",
+      "researchAnchor": "[29],[38]",
+      "sourceIds": [
+        29,
+        38
+      ],
+      "pdfPage": 12,
+      "difficulty": "Hard",
+      "keywords": [
+        "phishing",
+        "email",
+        "cybersecurity",
+        "classification"
+      ]
+    },
+    {
+      "id": "HLT-SEC-43",
+      "serial": 43,
+      "trackId": "SEC",
+      "title": "Prompt-injection containment for AI tools",
+      "problem": "AI tools that read documents can be tricked by instructions hidden inside the content. If an agent has too much access, it may carry out actions the user never intended.",
+      "possibleChallenge": "Design an isolated test harness with mock tools, explicit permissions, output validation and human approval for sensitive actions. Measure containment, not an unrealistic guarantee of complete prevention.",
+      "demoEvidence": "Compare baseline and restricted systems against synthetic hostile inputs; verify that no real secrets or actions are exposed.",
+      "researchAnchor": "[30]",
+      "sourceIds": [
+        30
+      ],
+      "pdfPage": 12,
+      "difficulty": "Hard",
+      "keywords": [
+        "prompt injection",
+        "LLM",
+        "agent",
+        "security"
+      ]
+    },
+    {
+      "id": "HLT-SEC-44",
+      "serial": 44,
+      "trackId": "SEC",
+      "title": "Model reliability under changing data",
+      "problem": "An ML model may become less accurate when new data differs from its training data. Users may still see confident predictions without knowing the model is failing.",
+      "possibleChallenge": "Develop a model evaluation dashboard that compares held-out segments, missing-value rates and prediction confidence, and flags drift with reproducible thresholds.",
+      "demoEvidence": "Use two versions of a public or synthetic dataset; report baseline metrics, changed metrics and limitations.",
+      "researchAnchor": "[32]",
+      "sourceIds": [
+        32
+      ],
+      "pdfPage": 12,
+      "difficulty": "Hard",
+      "keywords": [
+        "model drift",
+        "ML",
+        "evaluation",
+        "reliability"
+      ]
+    },
+    {
+      "id": "HLT-SEC-45",
+      "serial": 45,
+      "trackId": "SEC",
+      "title": "Regional-language document extraction quality",
+      "problem": "Scanned notices in regional languages can be difficult to search. Text recognition mistakes in dates, names or amounts can change the meaning of a document.",
+      "possibleChallenge": "Build a text extraction and review workflow for permitted public documents, with field confidence, source highlighting and correction. Use two languages or scripts and compare a baseline.",
+      "demoEvidence": "Measure character or field accuracy on a labelled sample; route uncertain dates and amounts to human review.",
+      "researchAnchor": "[20],[19]",
+      "sourceIds": [
+        20,
+        19
+      ],
+      "pdfPage": 12,
+      "difficulty": "Hard",
+      "keywords": [
+        "OCR",
+        "multilingual",
+        "documents",
+        "ML"
+      ]
+    },
+    {
+      "id": "HLT-HC-46",
+      "serial": 46,
+      "trackId": "HC",
+      "title": "Medication schedule and handover clarity",
+      "problem": "Patients and caregivers may struggle to keep track of multiple prescribed medicines and changes to schedules, especially when care is handed to someone else.",
+      "possibleChallenge": "Build a user-controlled medication organizer that records clinician-prescribed schedules, changes and reminder acknowledgements. Never recommend dose changes or independently assess interactions.",
+      "demoEvidence": "Demonstrate a synthetic schedule change, a missed reminder and a clear list export for a clinician.",
+      "researchAnchor": "[33]",
+      "sourceIds": [
+        33
+      ],
+      "pdfPage": 13,
+      "difficulty": "Moderate",
+      "keywords": [
+        "medication",
+        "caregiver",
+        "reminders",
+        "schedule"
+      ]
+    },
+    {
+      "id": "HLT-HC-47",
+      "serial": 47,
+      "trackId": "HC",
+      "title": "Consent-based referral record pack",
+      "problem": "Patients visiting a new clinic may have reports, prescriptions and notes stored in different places. Sharing a clear medical history can be difficult.",
+      "possibleChallenge": "Create a private record organizer that lets the user select what to share, preview a chronological summary and revoke a mock access link. Distinguish patient notes from clinician records.",
+      "demoEvidence": "Show a synthetic referral pack with a redacted field and a consent expiry event.",
+      "researchAnchor": "[39],[33]",
+      "sourceIds": [
+        39,
+        33
+      ],
+      "pdfPage": 13,
+      "difficulty": "Moderate",
+      "keywords": [
+        "medical records",
+        "consent",
+        "referral",
+        "privacy"
+      ]
+    },
+    {
+      "id": "HLT-HC-48",
+      "serial": 48,
+      "trackId": "HC",
+      "title": "Mental-health service navigation",
+      "problem": "People seeking mental-health support may not know which qualified services or helplines are available, especially in a language they understand.",
+      "possibleChallenge": "Build a discreet directory and user-controlled support planning tool with verified contacts, language filters and urgent-help guidance. No diagnosis, therapy claims or automatic crisis detection.",
+      "demoEvidence": "Test resource discovery and demonstrate clear escalation to appropriate services, using fictional profiles.",
+      "researchAnchor": "[40]",
+      "sourceIds": [
+        40
+      ],
+      "pdfPage": 13,
+      "difficulty": "Easy",
+      "keywords": [
+        "mental health",
+        "helplines",
+        "directory",
+        "well-being"
+      ]
+    },
+    {
+      "id": "HLT-HC-49",
+      "serial": 49,
+      "trackId": "HC",
+      "title": "Care coordination for older adults",
+      "problem": "Family members caring for an older adult may miss appointments or repeat tasks when responsibilities are shared through informal messages.",
+      "possibleChallenge": "Create a consent-based shared task calendar, appointment log and check-in system with explicit access roles. Do not claim emergency monitoring or require a wearable.",
+      "demoEvidence": "Show a caregiver handover, missed check-in and permission revocation in a synthetic household.",
+      "researchAnchor": "[41]",
+      "sourceIds": [
+        41
+      ],
+      "pdfPage": 13,
+      "difficulty": "Moderate",
+      "keywords": [
+        "eldercare",
+        "caregiver",
+        "calendar",
+        "check-in"
+      ]
+    },
+    {
+      "id": "HLT-HC-50",
+      "serial": 50,
+      "trackId": "HC",
+      "title": "Appointment queue and waiting-time communication",
+      "problem": "Clinic patients may not know when they will be seen. Staff need to manage cancellations, late arrivals and urgent cases without exposing patient information.",
+      "possibleChallenge": "Design a software queue with privacy-safe tokens, staff-controlled prioritization and estimates labelled as uncertain. Keep triage decisions with qualified staff.",
+      "demoEvidence": "Simulate arrivals and cancellations; compare median waiting time and show how the queue handles an urgent staff override.",
+      "researchAnchor": "[25],[33]",
+      "sourceIds": [
+        25,
+        33
+      ],
+      "pdfPage": 13,
+      "difficulty": "Moderate",
+      "keywords": [
+        "clinic",
+        "waiting time",
+        "queue",
+        "appointment"
+      ]
+    },
+    {
+      "id": "HLT-OPEN-51",
+      "serial": 51,
+      "trackId": "OPEN",
+      "title": "Accessible campus navigation and service discovery",
+      "problem": "New students and visitors may struggle to find accessible entrances, lifts, offices and service timings on campus. Check which details are actually missing at your college.",
+      "possibleChallenge": "Create a route and service directory using manually collected, consented or sample campus information. Let users report outdated accessibility details and avoid guaranteeing physical access.",
+      "demoEvidence": "Demonstrate two journeys with different mobility needs and a clearly marked unknown entrance.",
+      "researchAnchor": "[19]",
+      "sourceIds": [
+        19
+      ],
+      "pdfPage": 14,
+      "difficulty": "Moderate",
+      "keywords": [
+        "campus",
+        "accessibility",
+        "navigation",
+        "directory"
+      ]
+    },
+    {
+      "id": "HLT-OPEN-52",
+      "serial": 52,
+      "trackId": "OPEN",
+      "title": "Shared rental repair accountability",
+      "problem": "Tenants and property managers may lose track of repair requests, promised dates or responsibilities when everything is handled through messages. Check the local process first.",
+      "possibleChallenge": "Build a lightweight issue log with photos, severity labels, assignment, history and privacy-aware access. Do not automate legal claims or publicly expose tenant details.",
+      "demoEvidence": "Demonstrate a repair request, reassignment, overdue follow-up and closure with evidence.",
+      "researchAnchor": "[18] (related grievance context)",
+      "sourceIds": [
+        18
+      ],
+      "pdfPage": 14,
+      "difficulty": "Easy",
+      "keywords": [
+        "rent",
+        "repair",
+        "tenant",
+        "accountability"
+      ]
+    },
+    {
+      "id": "HLT-OPEN-53",
+      "serial": 53,
+      "trackId": "OPEN",
+      "title": "Campus lost-property matching with safe handover",
+      "problem": "Students who lose belongings may rely on group chats. They need a way to match items and prove ownership without revealing sensitive details. Verify this need on campus.",
+      "possibleChallenge": "Design a moderated lost-and-found system with hidden verification attributes, duplicate matching, claim review and a recorded handover. Do not publish sensitive identity documents.",
+      "demoEvidence": "Show a legitimate claim and an incorrect claim being handled safely using synthetic items.",
+      "researchAnchor": "Local validation; [31] (privacy context)",
+      "sourceIds": [
+        31
+      ],
+      "pdfPage": 14,
+      "difficulty": "Moderate",
+      "keywords": [
+        "lost and found",
+        "campus",
+        "matching",
+        "privacy"
+      ]
+    },
+    {
+      "id": "HLT-OPEN-54",
+      "serial": 54,
+      "trackId": "OPEN",
+      "title": "Offline learning access and revision continuity",
+      "problem": "Students with weak internet or shared devices may lose access to study material, notes or progress. Check the actual needs of your target learners.",
+      "possibleChallenge": "Create a low-bandwidth or offline-first study tool that indexes licensed material, records progress locally and synchronizes changes when connectivity returns.",
+      "demoEvidence": "Demonstrate offline search, progress persistence and conflict-free sync after reconnecting.",
+      "researchAnchor": "Local validation; [19] (digital access context)",
+      "sourceIds": [
+        19
+      ],
+      "pdfPage": 14,
+      "difficulty": "Hard",
+      "keywords": [
+        "education",
+        "offline",
+        "sync",
+        "learning"
+      ]
+    },
+    {
+      "id": "HLT-OPEN-55",
+      "serial": 55,
+      "trackId": "OPEN",
+      "title": "Local service availability and booking coordination",
+      "problem": "People looking for local repair or community services may contact several providers to find an available slot. Providers may also face cancellations and double-bookings. Validate this need locally.",
+      "possibleChallenge": "Build a software workflow for transparent service listings, availability slots, booking confirmation and cancellation. Avoid payments and unsupported provider verification claims.",
+      "demoEvidence": "Simulate overlapping requests for one slot and show an atomic booking and cancellation recovery.",
+      "researchAnchor": "Local validation; [18] (consumer context)",
+      "sourceIds": [
+        18
+      ],
+      "pdfPage": 14,
+      "difficulty": "Moderate",
+      "keywords": [
+        "booking",
+        "local services",
+        "scheduling",
+        "availability"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "PIB / India Meteorological Department — Heatwave monitoring and warnings",
+      "displayDomain": "www.pib.gov.in",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2287608&lang=1&reg=3",
+      "pdfPage": 15
+    },
+    {
+      "id": 2,
+      "title": "PIB — IMD and Central Water Commission flood and multi-hazard early warnings",
+      "displayDomain": "www.pib.gov.in",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2247523&lang=1&reg=1",
+      "pdfPage": 15
+    },
+    {
+      "id": 3,
+      "title": "IMD — Agromet Advisory Services, state and district bulletins",
+      "displayDomain": "mausam.imd.gov.in",
+      "url": "https://mausam.imd.gov.in/responsive/agromet_adv_ser_state_current.php",
+      "pdfPage": 15
+    },
+    {
+      "id": 4,
+      "title": "Bureau of Energy Efficiency — Energy efficiency in buildings",
+      "displayDomain": "beeindia.gov.in",
+      "url": "https://beeindia.gov.in/show_content.php?level=1&lid=5&ls_id=111",
+      "pdfPage": 15
+    },
+    {
+      "id": 5,
+      "title": "Climate & Clean Air Coalition — IPCC AR6 transport mitigation chapter overview",
+      "displayDomain": "www.ccacoalition.org",
+      "url": "https://www.ccacoalition.org/resources/ipcc-sixth-assessment-report-chapter-10-transport",
+      "pdfPage": 15
+    },
+    {
+      "id": 6,
+      "title": "Government of NCT Delhi — Open Transit Data, GTFS documentation",
+      "displayDomain": "otd.delhi.gov.in",
+      "url": "https://otd.delhi.gov.in/documentation/",
+      "pdfPage": 15
+    },
+    {
+      "id": 7,
+      "title": "FSSAI — Indian Food Sharing Alliance, food recovery initiative",
+      "displayDomain": "sharefood.eatrightindia.gov.in",
+      "url": "https://sharefood.eatrightindia.gov.in/about.html",
+      "pdfPage": 15
+    },
+    {
+      "id": 8,
+      "title": "UNEP — Food Waste Index Report 2024, report announcement",
+      "displayDomain": "www.unep.org",
+      "url": "https://www.unep.org/en/news-and-stories/press-release/world-squanders-over-1-billion-meals-day-un-report",
+      "pdfPage": 15
+    },
+    {
+      "id": 9,
+      "title": "CPCB — Solid Waste Management portal and 2026 rules overview",
+      "displayDomain": "www.swm.cpcb.gov.in",
+      "url": "https://www.swm.cpcb.gov.in/",
+      "pdfPage": 15
+    },
+    {
+      "id": 10,
+      "title": "CPCB — E-Waste Management System / EPR portal",
+      "displayDomain": "eprewaste.cpcb.gov.in",
+      "url": "https://eprewaste.cpcb.gov.in/",
+      "pdfPage": 15
+    },
+    {
+      "id": 11,
+      "title": "CPCB — Construction and Demolition Waste Management system",
+      "displayDomain": "cdwm.cpcb.gov.in",
+      "url": "https://cdwm.cpcb.gov.in/about-system",
+      "pdfPage": 15
+    },
+    {
+      "id": 12,
+      "title": "PIB / CAQM — State action plans on crop residue burning",
+      "displayDomain": "www.pib.gov.in",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2228743&lang=2&reg=3",
+      "pdfPage": 15
+    },
+    {
+      "id": 13,
+      "title": "PIB / Central Ground Water Board — Groundwater depletion and quality monitoring",
+      "displayDomain": "www.pib.gov.in",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2204095&lang=1&reg=3",
+      "pdfPage": 15
+    },
+    {
+      "id": 14,
+      "title": "PIB / CPCB — National Water Quality Monitoring Programme and polluted stretches",
+      "displayDomain": "www.pib.gov.in",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2240880&lang=1&reg=3",
+      "pdfPage": 15
+    },
+    {
+      "id": 15,
+      "title": "Global Forest Watch — Forest Change data and disturbance alerts",
+      "displayDomain": "globalnaturewatch.org",
+      "url": "https://globalnaturewatch.org/help/datasets/forest-change/",
+      "pdfPage": 16
+    },
+    {
+      "id": 16,
+      "title": "CPCB — National Air Quality Index dashboard",
+      "displayDomain": "airquality.cpcb.gov.in",
+      "url": "https://airquality.cpcb.gov.in/AQI_India/",
+      "pdfPage": 16
+    },
+    {
+      "id": 17,
+      "title": "National Scholarship Portal — Scheme listings and deadlines",
+      "displayDomain": "scholarships.gov.in",
+      "url": "https://scholarships.gov.in/All-Scholarships",
+      "pdfPage": 16
+    },
+    {
+      "id": 18,
+      "title": "Department of Consumer Affairs — National Consumer Helpline",
+      "displayDomain": "consumerhelpline.gov.in",
+      "url": "https://consumerhelpline.gov.in/public/about",
+      "pdfPage": 16
+    },
+    {
+      "id": 19,
+      "title": "Government of India — GIGW accessibility guidelines and attributes",
+      "displayDomain": "guidelines.india.gov.in",
+      "url": "https://guidelines.india.gov.in/accessibility-guidelines-and-attributes/",
+      "pdfPage": 16
+    },
+    {
+      "id": 20,
+      "title": "PIB / MeitY — BHASHINI and multilingual digital inclusion",
+      "displayDomain": "www.pib.gov.in",
+      "url": "https://www.pib.gov.in/PressNoteDetails.aspx?ModuleId=3&NoteId=157269&lang=2&reg=3",
+      "pdfPage": 16
+    },
+    {
+      "id": 21,
+      "title": "National Legal Services Authority — Legal aid information",
+      "displayDomain": "nalsa.gov.in",
+      "url": "https://nalsa.gov.in/legal-aid/",
+      "pdfPage": 16
+    },
+    {
+      "id": 22,
+      "title": "Ministry of Law and Justice — CPGRAMS grievance redressal",
+      "displayDomain": "www.legislative.gov.in",
+      "url": "https://www.legislative.gov.in/connect/grievance-redressal",
+      "pdfPage": 16
+    },
+    {
+      "id": 23,
+      "title": "PIB / Ministry of Road Transport and Highways — Road accidents and safety measures",
+      "displayDomain": "www.pib.gov.in",
+      "url": "https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2042509&lang=2&reg=48",
+      "pdfPage": 16
+    },
+    {
+      "id": 24,
+      "title": "Department of Food and Public Distribution — ONORC and NFSA FAQs",
+      "displayDomain": "dfpd.gov.in",
+      "url": "https://dfpd.gov.in/faqs/en",
+      "pdfPage": 16
+    },
+    {
+      "id": 25,
+      "title": "MoHFW — eSanjeevani national telemedicine service",
+      "displayDomain": "www.mohfw-dohfw.gov.in",
+      "url": "https://www.mohfw-dohfw.gov.in/offerings/competition-and-awards/details/esanjeevani-MzM2MTNtQWa",
+      "pdfPage": 16
+    },
+    {
+      "id": 26,
+      "title": "National Career Service — Jobseeker fraud awareness campaign",
+      "displayDomain": "jan-sampark.nic.in",
+      "url": "https://jan-sampark.nic.in/campaigns/2023/16-Aug/NCS3/index.html",
+      "pdfPage": 16
+    },
+    {
+      "id": 27,
+      "title": "Digital India / MeitY — myScheme discovery and eligibility",
+      "displayDomain": "www.digitalindia.gov.in",
+      "url": "https://www.digitalindia.gov.in/initiative/myscheme/",
+      "pdfPage": 16
+    },
+    {
+      "id": 28,
+      "title": "Ministry of MSME — Samadhaan delayed-payment mechanism",
+      "displayDomain": "ramp.msme.gov.in",
+      "url": "https://ramp.msme.gov.in/ramp/RAMP-initiative/msme-samadhaan/msme-samadhaan",
+      "pdfPage": 16
+    },
+    {
+      "id": 29,
+      "title": "CERT-In — Advisory on AI-enabled scams and cyber hygiene",
+      "displayDomain": "www.cert-in.org.in",
+      "url": "https://www.cert-in.org.in/s2cMainServlet?VLCODE=CIAD-2026-0020&pageid=PUBVLNOTES02",
+      "pdfPage": 17
+    },
+    {
+      "id": 30,
+      "title": "OWASP GenAI Security Project — Prompt injection, LLM01:2026",
+      "displayDomain": "genai.owasp.org",
+      "url": "https://genai.owasp.org/llm2026/llm012026-prompt-injection/",
+      "pdfPage": 17
+    },
+    {
+      "id": 31,
+      "title": "PIB / MeitY — Digital Personal Data Protection Rules overview",
+      "displayDomain": "www.pib.gov.in",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2190014&lang=1&reg=3",
+      "pdfPage": 17
+    },
+    {
+      "id": 32,
+      "title": "Government of India — Open Government Data platform",
+      "displayDomain": "data.gov.in",
+      "url": "https://data.gov.in/",
+      "pdfPage": 17
+    },
+    {
+      "id": 33,
+      "title": "WHO — Medication Without Harm and patient safety",
+      "displayDomain": "www.who.int",
+      "url": "https://www.who.int/initiatives/medication-without-harm/",
+      "pdfPage": 17
+    },
+    {
+      "id": 34,
+      "title": "RBI — Digital payments and fraud risk discussion",
+      "displayDomain": "www.rbi.org.in",
+      "url": "https://www.rbi.org.in/scriptS/PublicationsView.aspx?id=23810",
+      "pdfPage": 17
+    },
+    {
+      "id": 35,
+      "title": "RBI — Online Dispute Resolution system for digital payments",
+      "displayDomain": "www.rbi.org.in",
+      "url": "https://www.rbi.org.in/scripts/FS_Notification.aspx?Id=11946",
+      "pdfPage": 17
+    },
+    {
+      "id": 36,
+      "title": "Department of Financial Services — Account Aggregator framework",
+      "displayDomain": "financialservices.gov.in",
+      "url": "https://financialservices.gov.in/account-aggregator-framework",
+      "pdfPage": 17
+    },
+    {
+      "id": 37,
+      "title": "DigiLocker — Digital document ecosystem",
+      "displayDomain": "www.digilocker.gov.in",
+      "url": "https://www.digilocker.gov.in/web/ecosystem",
+      "pdfPage": 17
+    },
+    {
+      "id": 38,
+      "title": "National Cyber Crime Reporting Portal — Reporting and helpline information",
+      "displayDomain": "cybercrime.gov.in",
+      "url": "https://cybercrime.gov.in/webform/Crime_NodalGrivanceList.aspx",
+      "pdfPage": 17
+    },
+    {
+      "id": 39,
+      "title": "National Health Authority — ABDM software challenge and sandbox context",
+      "displayDomain": "abdm.gov.in",
+      "url": "https://abdm.gov.in/hackathon",
+      "pdfPage": 17
+    },
+    {
+      "id": 40,
+      "title": "PIB / MoHFW — Tele-MANAS and digital health access",
+      "displayDomain": "www.pib.gov.in",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269699&lang=1&reg=3",
+      "pdfPage": 17
+    },
+    {
+      "id": 41,
+      "title": "Directorate General of Health Services — National Programme for Health Care of the Elderly",
+      "displayDomain": "dghs.mohfw.gov.in",
+      "url": "https://dghs.mohfw.gov.in/national-programme-for-the-health-care-of-the-elderly.php",
+      "pdfPage": 17
+    }
+  ],
+  "sourceNote": "Research links extracted from the PDF annotations; live destination availability has not been independently checked.",
+  "referenceCatalogueNote": "Build for India 2036 — 30 Future-Ready, Startup-Oriented Problem Statements, pp. 3–17; Model B Hackathon Problem Statements, pp. 1–6. Themes such as heat safety, surplus food, groundwater, waste segregation and digital access were adapted into software-only briefs. Hardware-dependent suggestions were excluded. The research sources above are independent context, not event partners or sponsors."
+}
