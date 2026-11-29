@@ -128,6 +128,11 @@ export default function Footer() {
                     Campus Ambassador
                   </Link>
                 </li>
+                <li>
+                  <Link href="/special-teams" className="text-[#d6cec2] transition-colors hover:text-white">
+                    Our Special Teams
+                  </Link>
+                </li>
               </ul>
             </div>
 

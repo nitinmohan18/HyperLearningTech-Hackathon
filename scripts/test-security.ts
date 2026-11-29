@@ -69,6 +69,13 @@ import {
   getSafeExternalUrl,
   PDF_DOWNLOAD_FILENAME,
 } from "../src/lib/problem-statements";
+import {
+  JUDGES,
+  CORE_TEAM_MEMBERS,
+  SPECIAL_CONTRIBUTORS,
+  getSafeSocialHref,
+  sortByDisplayOrder,
+} from "../src/data/special-teams";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import JSZip from "jszip";
@@ -1478,6 +1485,79 @@ async function runSecurityTests() {
           easyToHard[easyToHard.length - 1].difficulty === "Hard" &&
           idDesc.every((p, idx) => p.difficulty === "Hard" && (idx === 0 || idDesc[idx - 1].serial > p.serial)),
         "Combined track group filters, difficulty filters, partial ID filter, and stable serial tie-break sorting behave accurately"
+      );
+    }
+
+    // Section 18: Our Special Teams Integrity, Non-Duplication & Link Security
+    console.log("\nSection 18: Our Special Teams Integrity & Security");
+    {
+      const coreNames = CORE_TEAM_MEMBERS.map((m) => m.name);
+      const contribNames = SPECIAL_CONTRIBUTORS.map((m) => m.name);
+      const allTeamNames = [...coreNames, ...contribNames];
+
+      assert(
+        JUDGES.length === 3 &&
+          JUDGES.every((j) => j.name === "Revealing Soon" && j.status === "upcoming") &&
+          CORE_TEAM_MEMBERS.length === 3 &&
+          coreNames.includes("Shalini Ade") &&
+          coreNames.includes("Rayush Bisen") &&
+          coreNames.includes("Pragati Khare") &&
+          SPECIAL_CONTRIBUTORS.length === 3 &&
+          contribNames.includes("Darshan Sharma") &&
+          contribNames.includes("Rohit Yadav") &&
+          contribNames.includes("Mohit Baghel"),
+        "Special Teams collections define exact 3 upcoming judges, 3 core members, and 3 special contributors"
+      );
+
+      assert(
+        !allTeamNames.some((n) => /shiv\s+raj\s+singh|nitin\s+mohan|ramoo\s+kachhee/i.test(n)) &&
+          existsSync(resolve(process.cwd(), "public/team/shiv.webp")) &&
+          existsSync(resolve(process.cwd(), "public/team/nitin.webp")) &&
+          existsSync(resolve(process.cwd(), "public/team/ramoo.webp")),
+        "Existing Founder & Creators (Shiv, Nitin, Ramoo) and their .webp assets remain untouched and non-duplicated"
+      );
+
+      const allWithImages = [...JUDGES, ...CORE_TEAM_MEMBERS, ...SPECIAL_CONTRIBUTORS].filter(
+        (entry) => Boolean(entry.image)
+      );
+      const noBrokenImages = allWithImages.every((entry) =>
+        existsSync(resolve(process.cwd(), "public", entry.image!.replace(/^\/+/, "")))
+      );
+      assert(
+        noBrokenImages,
+        "Special Teams data never emits missing or broken image paths when WebP files are unavailable"
+      );
+
+      const pragati = CORE_TEAM_MEMBERS.find((m) => m.id === "pragati-khare");
+      const rayush = CORE_TEAM_MEMBERS.find((m) => m.id === "rayush-bisen");
+      const darshan = SPECIAL_CONTRIBUTORS.find((m) => m.id === "darshan-sharma");
+      const rohit = SPECIAL_CONTRIBUTORS.find((m) => m.id === "rohit-yadav");
+      const mohit = SPECIAL_CONTRIBUTORS.find((m) => m.id === "mohit-baghel");
+      assert(
+        pragati?.instagramHandle === "_pragati_khare" &&
+          !pragati.socialLinks?.instagram &&
+          rayush?.socialLinks?.instagram === "https://www.instagram.com/rayush_bisen_005/" &&
+          !darshan?.socialLinks &&
+          rohit?.socialLinks?.instagram === "https://www.instagram.com/rohit__yadav__1213/" &&
+          mohit?.socialLinks?.instagram === "https://www.instagram.com/mohit_b__/",
+        "Verified Instagram links are configured for Rayush, Rohit, and Mohit while Pragati keeps text handle and Darshan omits empty links"
+      );
+
+      assert(
+        getSafeSocialHref("linkedin", "https://www.linkedin.com/in/shaliniade/") !== null &&
+          getSafeSocialHref("email", "adeshalini8@gmail.com") === "mailto:adeshalini8@gmail.com" &&
+          getSafeSocialHref("website", "javascript:alert(1)") === null &&
+          getSafeSocialHref("email", "bad@example.com\r\nBcc:evil@x.com") === null,
+        "getSafeSocialHref enforces https/mailto allowlists and blocks script/CRLF header injection"
+      );
+
+      const reordered = sortByDisplayOrder([
+        { id: "b", displayOrder: 2 },
+        { id: "a", displayOrder: 1 },
+      ]);
+      assert(
+        reordered[0].id === "a" && reordered[1].id === "b",
+        "sortByDisplayOrder enables data-driven team ordering without layout edits"
       );
     }
   }

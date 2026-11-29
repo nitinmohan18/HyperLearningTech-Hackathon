@@ -72,6 +72,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
             priority: 0.8,
         },
         {
+            url: `${BASE_URL}/special-teams`,
+            lastModified: new Date(),
+            changeFrequency: "weekly",
+            priority: 0.75,
+        },
+        {
             url: `${BASE_URL}/register`,
             lastModified: new Date(),
             changeFrequency: "weekly",

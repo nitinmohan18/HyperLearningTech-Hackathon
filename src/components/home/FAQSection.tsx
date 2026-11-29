@@ -162,6 +162,16 @@ export default function FAQSection() {
             </Link>{" "}
             or register early to receive pre-event briefings.
           </p>
+
+          <div className="mt-5 sm:mt-6 flex justify-center px-4">
+            <Link
+              href="/special-teams"
+              className="group inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 sm:px-6 py-2.5 sm:py-3 font-sans text-xs sm:text-sm font-semibold text-[#140d09] shadow-sm transition-all duration-200 hover:bg-[#f5efe5] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] select-none touch-manipulation"
+            >
+              <span className="leading-none">Our Special Teams</span>
+              <ArrowRight size={14} className="shrink-0 text-[#140d09] transition-transform duration-200 group-hover:translate-x-0.5" />
+            </Link>
+          </div>
         </div>
       </div>
     </section>
