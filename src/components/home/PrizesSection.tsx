@@ -7,8 +7,11 @@ import {
   Award,
   ArrowRight,
   ShieldCheck,
+  Leaf,
+  Recycle,
+  Sparkles,
 } from "lucide-react";
-import { specialPrizes } from "@/data/prizes";
+import { specialPrizes, sustainabilityAwards, prizePoolMeta } from "@/data/prizes";
 import { TestimonialsCard, type PrizeStackItem } from "@/components/core/testimonials-card";
 import { TapReveal } from "@/components/core/tap-reveal";
 
@@ -106,20 +109,20 @@ export default function PrizesSection() {
               Prizes & <span className="font-serif italic text-[#ffd89b]">Recognition</span>
             </h2>
             <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#c7baa8]">
-              A total guaranteed cash prize pool of <strong className="text-white font-medium">₹14,992</strong> across 8 winner positions, evaluated transparently via GitHub repositories.
+              A total guaranteed prize pool of <strong className="text-white font-medium">{prizePoolMeta.totalCash}</strong> across 11 award positions, evaluated transparently via GitHub repositories.
             </p>
           </div>
 
           {/* Right Cash Prize: Vertically Balanced Typography */}
           <div className="flex flex-col md:items-end shrink-0 text-left md:text-right">
             <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#a89d90]">
-              TOTAL CASH POOL
+              TOTAL PRIZE POOL
             </span>
             <span className="font-serif text-4xl sm:text-5xl font-semibold text-[#ffd89b] tracking-tight leading-none mt-1.5">
-              ₹14,992
+              {prizePoolMeta.totalCash}
             </span>
             <span className="font-mono text-[11px] text-[#e0b885]/70 tracking-wide mt-1.5 hidden sm:inline-block">
-              8 Winner Disbursements
+              {prizePoolMeta.positions}
             </span>
           </div>
         </div>
@@ -203,6 +206,97 @@ export default function PrizesSection() {
                 </div>
               </TapReveal>
             ))}
+          </div>
+        </div>
+
+        {/* 3. Sustainability Impact Awards */}
+        <div className="mt-14 sm:mt-16">
+          <div className="mb-5 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-white/[0.06]">
+            <div>
+              <div className="flex items-center gap-2">
+                <Leaf size={16} className="text-[#98d8aa]" />
+                <h3 className="font-serif text-lg sm:text-2xl font-normal text-white">
+                  Sustainability Impact Awards
+                </h3>
+              </div>
+              <p className="mt-1 text-xs text-[#b8ada0]">
+                One winning team per category · Optional Problem Statements Catalogue or self-proposed real-world problem
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 font-mono text-[11px] sm:text-xs text-[#a89d90]">
+                <span className="text-[#98d8aa] font-medium">3 Eco Tracks</span>
+                <span className="text-white/20">·</span>
+                <span className="text-white font-medium">₹2,097 Total</span>
+              </div>
+              <Link
+                href="/problem-statements"
+                className="group inline-flex items-center gap-1.5 rounded-lg border border-[#e0b885]/30 bg-[#1c130b] px-3 py-1.5 font-mono text-[11px] font-medium text-[#ffd89b] transition-all duration-200 hover:border-[#ffd89b] hover:bg-[#261a0f] hover:text-white"
+              >
+                <span>Explore Problem Statements</span>
+                <ArrowRight size={12} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
+            {sustainabilityAwards.map((award) => {
+              const getAwardIcon = () => {
+                switch (award.iconName) {
+                  case "leaf":
+                    return <Leaf size={18} className="text-[#98d8aa]" />;
+                  case "recycle":
+                    return <Recycle size={18} className="text-[#7cd5c8]" />;
+                  case "sparkles":
+                    return <Sparkles size={18} className="text-[#ffd89b]" />;
+                  default:
+                    return <Award size={18} className="text-[#ffd89b]" />;
+                }
+              };
+
+              return (
+                <div
+                  key={award.id}
+                  className="group relative flex flex-col justify-between rounded-xl sm:rounded-2xl border border-white/[0.1] bg-[#140e0a]/95 sm:bg-[#140e0a]/90 p-5 sm:p-6 sm:backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.5)] transition-all duration-300 hover:border-[#98d8aa]/40 hover:-translate-y-1"
+                >
+                  <div>
+                    {/* Top Accent & Icon */}
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#98d8aa] font-semibold">
+                        {award.trackLabel}
+                      </span>
+                      <div className="grid h-8 w-8 place-items-center rounded-lg border border-white/[0.1] bg-white/[0.04]">
+                        {getAwardIcon()}
+                      </div>
+                    </div>
+
+                    {/* Title */}
+                    <h4 className="mt-3 font-serif text-lg sm:text-2xl font-normal text-white leading-tight">
+                      {award.category}
+                    </h4>
+
+                    {/* Description */}
+                    <p className="mt-2 text-[11px] sm:text-xs text-[#c7baa8] leading-relaxed">
+                      {award.description}
+                    </p>
+
+                    <p className="mt-2 text-[10.5px] font-mono text-[#a89d90]">
+                      1 Winning Team · ₹699 Award
+                    </p>
+                  </div>
+
+                  {/* Bottom Prize Bar */}
+                  <div className="mt-5 border-t border-white/[0.08] pt-3 flex items-center justify-between">
+                    <span className="font-mono text-[10px] sm:text-[10.5px] uppercase tracking-wider text-[#a89d90]">
+                      Category Award
+                    </span>
+                    <span className="font-serif text-xl sm:text-2xl font-semibold text-[#ffd89b] tracking-tight">
+                      {award.prizeAmount}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 

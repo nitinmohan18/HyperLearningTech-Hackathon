@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Trophy, Medal, Award } from "lucide-react";
-import { overallPrizes, specialPrizes } from "@/data/prizes";
+import { overallPrizes, specialPrizes, sustainabilityAwards } from "@/data/prizes";
 
 export default function PrizePool() {
   const getRankIcon = (place: string) => {
@@ -61,7 +61,7 @@ export default function PrizePool() {
         </div>
 
         {/* Special Categories */}
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
           {specialPrizes.map((award) => (
             <div
               key={award.category}
@@ -72,7 +72,7 @@ export default function PrizePool() {
                   <Award size={18} />
                 </div>
                 <div>
-                  <h3 className="font-serif text-xl font-normal text-[#f0eae1]">
+                  <h3 className="font-serif text-lg font-normal text-[#f0eae1]">
                     {award.category}
                   </h3>
                   <p className="mt-0.5 text-xs text-[#9e8e7c]">
@@ -80,11 +80,43 @@ export default function PrizePool() {
                   </p>
                 </div>
               </div>
-              <div className="mt-4 sm:mt-0 sm:text-right">
+              <div className="mt-4 sm:mt-0 sm:text-right shrink-0">
                 <p className="font-mono text-sm font-semibold text-[#c89f6d]">
                   {award.prizeAmount}
                 </p>
                 <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-[#8e7a68]">
+                  {award.trackLabel}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Sustainability Impact Awards */}
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          {sustainabilityAwards.map((award) => (
+            <div
+              key={award.id}
+              className="flex flex-col justify-between rounded-2xl border border-[#98d8aa]/20 bg-[#120d09]/40 p-6 backdrop-blur-xl sm:flex-row sm:items-center"
+            >
+              <div className="flex items-start gap-3.5">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-sand-border/20 bg-[#1c140d]/60 text-[#98d8aa]">
+                  <Award size={18} />
+                </div>
+                <div>
+                  <h3 className="font-serif text-lg font-normal text-[#f0eae1]">
+                    {award.category}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[#9e8e7c]">
+                    {award.description}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 sm:mt-0 sm:text-right shrink-0">
+                <p className="font-mono text-sm font-semibold text-[#ffd89b]">
+                  {award.prizeAmount}
+                </p>
+                <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-[#98d8aa]">
                   {award.trackLabel}
                 </p>
               </div>

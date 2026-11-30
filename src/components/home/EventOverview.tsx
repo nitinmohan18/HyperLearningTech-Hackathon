@@ -3,7 +3,7 @@ import { Clock, Trophy, Medal, Users } from "lucide-react";
 export default function EventOverview() {
   const metrics = [
     { value: "24 Hours", label: "Build challenge", note: "Continuous execution", icon: Clock },
-    { value: "Up to ₹9,000", label: "Cash prize pool", note: "Direct cash awards", icon: Trophy },
+    { value: "₹17,500", label: "Cash prize pool", note: "Guaranteed prize pool", icon: Trophy },
     { value: "Top 25", label: "Ranked projects", note: "Recognised & certified", icon: Medal },
     { value: "Squad Format", label: "Participation", note: "1 to 4 builders · ₹200 flat", icon: Users },
   ];

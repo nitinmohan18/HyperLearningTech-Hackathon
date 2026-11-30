@@ -14,6 +14,16 @@ export interface SpecialCategory {
   total: string;
 }
 
+export interface SustainabilityAward {
+  id: string;
+  category: string;
+  trackLabel: string;
+  description: string;
+  prizeAmount: string;
+  rawAmount: number;
+  iconName: "leaf" | "recycle" | "sparkles";
+}
+
 export const overallPrizes: PrizeItem[] = [
   { place: "1st", amount: "₹5,999", rawAmount: 5999, label: "Overall Champion" },
   { place: "2nd", amount: "₹3,499", rawAmount: 3499, label: "Overall Runner-Up" },
@@ -49,12 +59,44 @@ export const specialPrizes: SpecialCategory[] = [
   },
 ];
 
+export const sustainabilityAwards: SustainabilityAward[] = [
+  {
+    id: "climate-action",
+    category: "Climate Action",
+    trackLabel: "Track 01 · Climate Tech",
+    description: "Software solutions addressing climate resilience, extreme weather and emission reduction.",
+    prizeAmount: "₹699",
+    rawAmount: 699,
+    iconName: "leaf",
+  },
+  {
+    id: "waste-management",
+    category: "Waste Management",
+    trackLabel: "Track 02 · Circular Economy",
+    description: "Software solutions improving waste reduction, recycling, collection and resource recovery.",
+    prizeAmount: "₹699",
+    rawAmount: 699,
+    iconName: "recycle",
+  },
+  {
+    id: "environmental-innovation",
+    category: "Environmental Innovation",
+    trackLabel: "Track 03 · Eco Systems",
+    description: "Innovative software addressing pollution, biodiversity, water conservation and environmental protection.",
+    prizeAmount: "₹699",
+    rawAmount: 699,
+    iconName: "sparkles",
+  },
+];
+
 export const prizePoolMeta = {
-  totalCash: "₹14,992",
-  maxPlannedBudget: "₹15,000",
-  positions: "8 Cash Award Positions",
+  totalCash: "₹17,500",
+  targetPool: "₹17,500",
+  positions: "11 Award Positions",
   overallTotal: "₹13,495",
   specialTotal: "₹1,497",
+  sustainabilityTotal: "₹2,097",
+  specialGiftsBudget: "₹411", // ₹17,089 allocated cash + ₹411 special gifts budget = ₹17,500 guaranteed total prize pool
   policyNote:
     "Each project can receive only one cash award. If an Overall Top 5 project also qualifies for a special category award, the special award passes to the next eligible project outside the Overall Top 5.",
   hiddenSurprisesNote:

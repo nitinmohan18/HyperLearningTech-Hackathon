@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, Trophy, Medal, Award, ShieldCheck, FileCheck, Gift } from "lucide-react";
-import { overallPrizes, specialPrizes } from "@/data/prizes";
+import { ArrowRight, Trophy, Medal, Award, ShieldCheck, FileCheck, Gift, Leaf, Recycle, Sparkles } from "lucide-react";
+import { overallPrizes, specialPrizes, sustainabilityAwards, prizePoolMeta } from "@/data/prizes";
 
 export default function PrizesPage() {
   const policies = [
@@ -41,13 +41,13 @@ export default function PrizesPage() {
             Prize Pool & Awards
           </p>
           <h1 className="mt-4 font-serif text-4xl sm:text-6xl lg:text-7xl font-normal leading-[1.08] tracking-tight text-[#f0eae1]">
-            ₹14,992 in <br />
+            {prizePoolMeta.totalCash} in <br />
             <span className="font-serif italic font-normal text-[#c89f6d]">
-              direct cash prizes.
+              guaranteed prize awards.
             </span>
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#9e8e7c] sm:text-lg">
-            A total guaranteed cash prize pool of ₹14,992 distributed across 8 winner positions (Overall Top 5 plus 3 specialized excellence categories), backed by transparent GitHub repository verification.
+            A total guaranteed prize pool of {prizePoolMeta.totalCash} distributed across {prizePoolMeta.positions} (Overall Top 5, 3 specialized excellence categories, and 3 sustainability impact awards), backed by transparent GitHub repository verification.
           </p>
         </div>
 
@@ -126,6 +126,86 @@ export default function PrizesPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Sustainability Impact Awards - 3 Tracks */}
+        <div className="mt-14">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-sand-border/20 pb-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <Leaf size={18} className="text-[#98d8aa]" />
+                <h2 className="font-serif text-2xl font-normal text-[#f0eae1]">
+                  Sustainability Impact Awards
+                </h2>
+              </div>
+              <p className="text-xs text-[#9e8e7c] mt-1">
+                One winning team per category · Choose from the catalogue or bring your own real-world software problem
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs text-[#8e7a68]">3 Eco Tracks · ₹699 each (₹2,097 total)</span>
+              <Link
+                href="/problem-statements"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sand-border/30 bg-[#1c140d]/70 px-3 py-1.5 font-mono text-xs text-[#c89f6d] hover:border-sand-border/60 hover:text-white transition-colors"
+              >
+                <span>Explore Problem Statements</span>
+                <ArrowRight size={13} />
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-6 md:grid-cols-3">
+            {sustainabilityAwards.map((a) => {
+              const getIcon = () => {
+                switch (a.iconName) {
+                  case "leaf":
+                    return <Leaf size={18} className="text-[#98d8aa]" />;
+                  case "recycle":
+                    return <Recycle size={18} className="text-[#7cd5c8]" />;
+                  case "sparkles":
+                    return <Sparkles size={18} className="text-[#c89f6d]" />;
+                  default:
+                    return <Award size={18} className="text-[#c89f6d]" />;
+                }
+              };
+
+              return (
+                <div
+                  key={a.id}
+                  className="flex flex-col justify-between rounded-2xl border border-sand-border/15 bg-[#120d09]/35 p-7 backdrop-blur-xl transition-all duration-300 hover:border-[#98d8aa]/40"
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3.5">
+                        <div className="grid h-10 w-10 place-items-center rounded-xl border border-sand-border/25 bg-[#1c140d]/60 text-[#98d8aa] shadow-sm">
+                          {getIcon()}
+                        </div>
+                        <div>
+                          <h3 className="font-serif text-xl font-normal text-[#f0eae1]">
+                            {a.category}
+                          </h3>
+                          <p className="text-xs text-[#9e8e7c] mt-0.5">{a.trackLabel}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <p className="mt-4 text-xs text-[#ded4c5] leading-relaxed">
+                      {a.description}
+                    </p>
+
+                    <div className="mt-6 border-t border-sand-border/15 pt-3 flex items-center justify-between text-sm">
+                      <span className="font-mono text-xs text-[#8e7a68]">
+                        1 Dedicated Winner
+                      </span>
+                      <span className="font-mono font-semibold text-[#ffd89b]">
+                        {a.prizeAmount}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
