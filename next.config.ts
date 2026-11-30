@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const securityHeaders = [
   {
@@ -58,20 +59,25 @@ const noStoreHeaders = [
   },
 ];
 
-const nextConfig: NextConfig = {
-  reactStrictMode: true,
-  async headers() {
-    return [
-      {
-        source: "/(.*)",
-        headers: securityHeaders,
-      },
-      {
-        source: "/api/(admin|registrations|coupons|referrals|cron)/(.*)",
-        headers: noStoreHeaders,
-      },
-    ];
-  },
+const createNextConfig = (phase: string): NextConfig => {
+  const isDev = phase === PHASE_DEVELOPMENT_SERVER;
+
+  return {
+    distDir: isDev ? ".next-dev" : ".next",
+    reactStrictMode: true,
+    async headers() {
+      return [
+        {
+          source: "/(.*)",
+          headers: securityHeaders,
+        },
+        {
+          source: "/api/(admin|registrations|coupons|referrals|cron)/(.*)",
+          headers: noStoreHeaders,
+        },
+      ];
+    },
+  };
 };
 
-export default nextConfig;
+export default createNextConfig;

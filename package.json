@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "clean": "node -e \"const fs=require('fs');for(const p of['.next','.next-dev','tsconfig.tsbuildinfo'])fs.rmSync(p,{recursive:true,force:true})\"",
     "postinstall": "prisma generate",
     "db:generate:dev": "cross-env PRISMA_ENV=development prisma generate",
     "db:status:dev": "cross-env PRISMA_ENV=development prisma migrate status",
