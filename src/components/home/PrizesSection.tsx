@@ -3,17 +3,15 @@
 import Link from "next/link";
 import {
   Trophy,
-  Medal,
   Award,
   ArrowRight,
   ShieldCheck,
   Leaf,
-  Recycle,
-  Sparkles,
 } from "lucide-react";
 import { specialPrizes, sustainabilityAwards, prizePoolMeta } from "@/data/prizes";
 import { TestimonialsCard, type PrizeStackItem } from "@/components/core/testimonials-card";
 import { TapReveal } from "@/components/core/tap-reveal";
+import { ForestLeafReveal } from "@/components/core/forest-leaf-reveal";
 
 export default function PrizesSection() {
   const prizeStackItems: PrizeStackItem[] = [
@@ -240,61 +238,126 @@ export default function PrizesSection() {
           </div>
 
           <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
-            {sustainabilityAwards.map((award) => {
-              const getAwardIcon = () => {
+            {sustainabilityAwards.map((award, idx) => {
+              const renderEcoBadge = () => {
                 switch (award.iconName) {
                   case "leaf":
-                    return <Leaf size={18} className="text-[#98d8aa]" />;
+                    return (
+                      <div className="grid h-9 w-9 place-items-center rounded-xl border border-[#98d8aa]/25 bg-gradient-to-br from-[#172b1e] to-[#0c140f] shadow-[inset_0_1px_0_rgba(152,216,170,0.18)]">
+                        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] text-[#98d8aa]" fill="none" aria-hidden="true">
+                          <path
+                            d="M19.5 4.5C13 4.5 6.5 8 5.5 16.5C14 15.5 19.5 10.5 19.5 4.5Z"
+                            fill="currentColor"
+                            fillOpacity="0.16"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M4.5 19.5C8 15.5 12 11.5 16 8"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </div>
+                    );
                   case "recycle":
-                    return <Recycle size={18} className="text-[#7cd5c8]" />;
+                    return (
+                      <div className="grid h-9 w-9 place-items-center rounded-xl border border-[#7cd5c8]/25 bg-gradient-to-br from-[#132826] to-[#0c1413] shadow-[inset_0_1px_0_rgba(124,213,200,0.18)]">
+                        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] text-[#7cd5c8]" fill="none" aria-hidden="true">
+                          <path
+                            d="M12 4.5A7.5 7.5 0 0 1 19 9.5M19 9.5V6M19 9.5H15.5"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M19 14.5A7.5 7.5 0 0 1 7.5 18M5 14.5A7.5 7.5 0 0 1 9 5.2"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                          />
+                          <circle cx="12" cy="12" r="2.2" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeWidth="1.35" />
+                        </svg>
+                      </div>
+                    );
                   case "sparkles":
-                    return <Sparkles size={18} className="text-[#ffd89b]" />;
+                    return (
+                      <div className="grid h-9 w-9 place-items-center rounded-xl border border-[#ffd89b]/25 bg-gradient-to-br from-[#241e12] to-[#110e09] shadow-[inset_0_1px_0_rgba(255,216,155,0.18)]">
+                        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] text-[#ffd89b]" fill="none" aria-hidden="true">
+                          <path
+                            d="M12 19.5V10.5M12 12C12 8.5 14.8 6 18 6C18 9.5 15.5 12 12 12ZM12 13.5C12 10.5 9.5 8 6 8C6 11 8.5 13.5 12 13.5Z"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                          <path d="M8.5 19.5H15.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                        </svg>
+                      </div>
+                    );
                   default:
-                    return <Award size={18} className="text-[#ffd89b]" />;
+                    return (
+                      <div className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.12] bg-white/[0.04]">
+                        <Award size={18} className="text-[#ffd89b]" />
+                      </div>
+                    );
                 }
               };
 
+              const ecoImage =
+                award.iconName === "recycle"
+                  ? "/eco/circular-canopy.jpg"
+                  : award.iconName === "sparkles"
+                    ? "/eco/innovation-canopy.jpg"
+                    : "/eco/climate-canopy.jpg";
+
               return (
-                <div
+                <ForestLeafReveal
                   key={award.id}
-                  className="group relative flex flex-col justify-between rounded-xl sm:rounded-2xl border border-white/[0.1] bg-[#140e0a]/95 sm:bg-[#140e0a]/90 p-5 sm:p-6 sm:backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.5)] transition-all duration-300 hover:border-[#98d8aa]/40 hover:-translate-y-1"
+                  image={ecoImage}
+                  label={`Reveal Eco Award #${idx + 1}`}
+                  hideLabel="Close Card"
+                  className="rounded-xl sm:rounded-2xl border border-[#4d9364]/25 bg-[#0e1510]/95 shadow-[0_8px_24px_rgba(0,0,0,0.5)] hover:border-[#98d8aa]/50 min-h-[210px] sm:min-h-[230px]"
                 >
-                  <div>
-                    {/* Top Accent & Icon */}
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#98d8aa] font-semibold">
-                        {award.trackLabel}
-                      </span>
-                      <div className="grid h-8 w-8 place-items-center rounded-lg border border-white/[0.1] bg-white/[0.04]">
-                        {getAwardIcon()}
+                  <div className="flex flex-col justify-between h-full">
+                    <div>
+                      {/* Top Accent & Icon */}
+                      <div className="flex items-center justify-between pr-9">
+                        <span className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#98d8aa] font-semibold">
+                          {award.trackLabel}
+                        </span>
+                        {renderEcoBadge()}
                       </div>
+
+                      {/* Title */}
+                      <h4 className="mt-3 font-serif text-lg sm:text-2xl font-normal text-white leading-tight">
+                        {award.category}
+                      </h4>
+
+                      {/* Description */}
+                      <p className="mt-2 text-[11px] sm:text-xs text-[#c7baa8] leading-relaxed">
+                        {award.description}
+                      </p>
+
+                      <p className="mt-2 text-[10.5px] font-mono text-[#a89d90]">
+                        1 Winning Team · {award.prizeAmount} Award
+                      </p>
                     </div>
 
-                    {/* Title */}
-                    <h4 className="mt-3 font-serif text-lg sm:text-2xl font-normal text-white leading-tight">
-                      {award.category}
-                    </h4>
-
-                    {/* Description */}
-                    <p className="mt-2 text-[11px] sm:text-xs text-[#c7baa8] leading-relaxed">
-                      {award.description}
-                    </p>
-
-                    <p className="mt-2 text-[10.5px] font-mono text-[#a89d90]">
-                      1 Winning Team · ₹699 Award
-                    </p>
+                    {/* Bottom Prize Bar */}
+                    <div className="mt-5 border-t border-white/[0.08] pt-3 flex items-center justify-between">
+                      <span className="font-mono text-[10px] sm:text-[10.5px] uppercase tracking-wider text-[#a89d90]">
+                        Category Award
+                      </span>
+                      <span className="font-serif text-xl sm:text-2xl font-semibold text-[#ffd89b] tracking-tight">
+                        {award.prizeAmount}
+                      </span>
+                    </div>
                   </div>
-
-                  {/* Bottom Prize Bar */}
-                  <div className="mt-5 border-t border-white/[0.08] pt-3 flex items-center justify-between">
-                    <span className="font-mono text-[10px] sm:text-[10.5px] uppercase tracking-wider text-[#a89d90]">
-                      Category Award
-                    </span>
-                    <span className="font-serif text-xl sm:text-2xl font-semibold text-[#ffd89b] tracking-tight">
-                      {award.prizeAmount}
-                    </span>
-                  </div>
-                </div>
+                </ForestLeafReveal>
               );
             })}
           </div>
