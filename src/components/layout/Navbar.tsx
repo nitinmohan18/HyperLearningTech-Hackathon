@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { Menu, X, ArrowRight } from "lucide-react";
 import Logo from "./Logo";
+import { GitHubStarBadge } from "@/components/common/GitHubStarBadge";
 import { LiquidMetalButton } from "@/components/core/liquid-metal-button";
 import { RegisterChoiceModal, openRegisterModal } from "@/components/common/RegisterChoiceModal";
 import { event } from "@/data/event";
@@ -108,7 +109,7 @@ export default function Navbar() {
             className="min-w-0 shrink transition-opacity hover:opacity-95"
             onClick={() => setOpen(false)}
           >
-            <Logo size="default" showSubtitle={true} />
+            <Logo size="default" showSubtitle={true} compactMobile />
           </Link>
 
           {/* Desktop Navigation Links */}
@@ -136,7 +137,8 @@ export default function Navbar() {
           </div>
 
           {/* Action CTAs (Desktop) */}
-          <div className="hidden sm:flex items-center gap-3.5">
+          <div className="hidden sm:flex items-center gap-2.5 md:gap-3.5 shrink-0">
+            <GitHubStarBadge />
             <LiquidMetalButton
               type="button"
               onClick={openRegisterModal}
@@ -155,7 +157,8 @@ export default function Navbar() {
           </div>
 
           {/* Mobile Menu Actions (Visible below lg) */}
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-1.5 sm:gap-2 lg:hidden shrink-0">
+            <GitHubStarBadge compact className="sm:hidden" />
             <LiquidMetalButton
               type="button"
               onClick={openRegisterModal}

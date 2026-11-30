@@ -52,7 +52,8 @@ export default function RulesPage() {
             return (
               <section
                 key={group.id}
-                className="border-t border-white/[0.08] pt-8"
+                id={group.id}
+                className="border-t border-white/[0.08] pt-8 scroll-mt-24"
               >
                 {/* Group Header */}
                 <div className="flex flex-col gap-2 pb-6 sm:flex-row sm:items-center sm:justify-between">

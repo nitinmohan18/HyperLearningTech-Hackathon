@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Logo from "./Logo";
+import { GitHubStarBadge } from "@/components/common/GitHubStarBadge";
 import { Mail, Phone } from "lucide-react";
 
 export default function Footer() {
@@ -62,6 +63,9 @@ export default function Footer() {
                 <Phone size={13} className="text-[#e0b885] shrink-0" />
                 <span>+91 9685617251</span>
               </a>
+            </div>
+            <div className="mt-4">
+              <GitHubStarBadge />
             </div>
           </div>
 
@@ -131,6 +135,11 @@ export default function Footer() {
                 <li>
                   <Link href="/special-teams" className="text-[#d6cec2] transition-colors hover:text-white">
                     Our Special Teams
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/get-involved" className="text-[#d6cec2] transition-colors hover:text-white">
+                    Get Involved
                   </Link>
                 </li>
               </ul>

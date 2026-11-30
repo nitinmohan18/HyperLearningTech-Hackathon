@@ -4,22 +4,28 @@ interface LogoProps {
   className?: string;
   showSubtitle?: boolean;
   size?: "sm" | "default" | "lg";
+  compactMobile?: boolean;
 }
 
 export default function Logo({
   className = "",
   showSubtitle = true,
   size = "default",
+  compactMobile = false,
 }: LogoProps) {
   const iconSizes = {
     sm: "h-9 w-9 sm:h-10 sm:w-10",
-    default: "h-9 w-9 sm:h-14 sm:w-14",
+    default: compactMobile
+      ? "h-8 w-8 min-[430px]:h-9 min-[430px]:w-9 sm:h-14 sm:w-14"
+      : "h-9 w-9 sm:h-14 sm:w-14",
     lg: "h-14 w-14 sm:h-20 sm:w-20",
   };
 
   const textSizes = {
     sm: "text-base",
-    default: "text-[14px] sm:text-xl",
+    default: compactMobile
+      ? "text-[12.5px] min-[430px]:text-[14px] sm:text-xl"
+      : "text-[14px] sm:text-xl",
     lg: "text-2xl sm:text-3xl",
   };
 
@@ -111,7 +117,7 @@ export default function Logo({
       </div>
 
       {/* Brand Wordmark Typography */}
-      <div className="flex flex-col">
+      <div className={compactMobile ? "hidden min-[360px]:flex flex-col" : "flex flex-col"}>
         <div className="flex items-center gap-1 leading-none tracking-tight">
           <span className={`font-serif ${textSizes[size]} font-normal text-[#f0eae1]`}>
             HyperLearning
@@ -121,7 +127,11 @@ export default function Logo({
           </span>
         </div>
         {showSubtitle && (
-          <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.26em] text-[#8e7a68] transition-colors group-hover:text-[#c89f6d]">
+          <span
+            className={`mt-1 font-mono text-[9px] uppercase tracking-[0.26em] text-[#8e7a68] transition-colors group-hover:text-[#c89f6d] ${
+              compactMobile ? "hidden min-[430px]:block" : ""
+            }`}
+          >
             Winter Hackathon ’26
           </span>
         )}
