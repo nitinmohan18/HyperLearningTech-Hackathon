@@ -50,9 +50,10 @@ export const specialPrizes: SpecialCategory[] = [
     total: "₹499",
   },
   {
-    category: "Best Social Impact & Practical Utility",
-    trackLabel: "Real-World Utility",
-    description: "Recognising a practical solution that addresses a meaningful real-world problem and demonstrates clear potential for positive impact.",
+    category: "Most Critical Need & Impact Award",
+    trackLabel: "Critical Need & Impact",
+    description:
+      "Recognising the project that addresses the most critical real-world problem through a meaningful, practical solution with the potential to create significant positive social impact.",
     prizeAmount: "₹499",
     rawAmount: 499,
     total: "₹499",
