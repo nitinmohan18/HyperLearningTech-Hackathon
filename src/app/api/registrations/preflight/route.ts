@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Revalidate referral/coupon eligibility & server-authoritative pricing.
-    // An invalid optional referral or coupon must NEVER lock the participant out of ₹200 checkout;
+    // An invalid optional referral or coupon must NEVER lock the participant out of ₹100 checkout;
     // return the recalculated safe pricing alongside code warnings when optional codes fail.
     const baseOriginalFeePaise =
       data.type === "SOLO" ? EVENT_DETAILS.soloFeePaise : EVENT_DETAILS.squadFeePaise;

@@ -395,7 +395,7 @@ export default function RegisterPage() {
       ? couponState.finalPayablePaise
       : referralState.status === "valid"
       ? referralState.finalPayablePaise
-      : 20000;
+      : 10000;
   const activePayablePaiseRef = useRef(activePayablePaiseCurrent);
   activePayablePaiseRef.current = activePayablePaiseCurrent;
 
@@ -460,7 +460,7 @@ export default function RegisterPage() {
       const nextPayable =
         couponState.status === "applied" && !clearedDependent
           ? couponState.finalPayablePaise
-          : 20000;
+          : 10000;
       setReferralState({ status: "idle" });
       handlePayableTransition(prevPayable, nextPayable, options?.isInitialLoad);
       setFieldErrors((prev) => {
@@ -477,7 +477,7 @@ export default function RegisterPage() {
       const msg = parsed.error.issues[0]?.message || "Invalid referral code format.";
       const clearedDependent = clearReferralDependentCoupon();
       if (clearedDependent) {
-        handlePayableTransition(activePayablePaiseRef.current, 20000, options?.isInitialLoad);
+        handlePayableTransition(activePayablePaiseRef.current, 10000, options?.isInitialLoad);
       }
       setReferralState({ status: "invalid", code: cleaned, message: msg });
       setFieldErrors((prev) => ({ ...prev, referralCode: msg }));
@@ -503,7 +503,7 @@ export default function RegisterPage() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.valid) {
         const nextReferralPayable =
-          typeof data.finalPayablePaise === "number" ? data.finalPayablePaise : 18000;
+          typeof data.finalPayablePaise === "number" ? data.finalPayablePaise : 9000;
         const effectiveNextPayable =
           couponState.status === "applied"
             ? couponState.finalPayablePaise
@@ -514,13 +514,13 @@ export default function RegisterPage() {
           status: "valid",
           code: data.referralCode,
           ambassadorName: data.ambassadorName,
-          originalFeePaise: data.originalFeePaise ?? 20000,
-          discountPaise: data.discountPaise ?? 2000,
+          originalFeePaise: data.originalFeePaise ?? 10000,
+          discountPaise: data.discountPaise ?? 1000,
           finalPayablePaise: nextReferralPayable,
-          originalFeeFormatted: data.originalFeeFormatted ?? "₹200",
-          discountFormatted: data.discountFormatted ?? "₹20",
-          finalPayableFormatted: data.finalPayableFormatted ?? "₹180",
-          qrPath: data.qrPath ?? "/images/payment-qr-180.png",
+          originalFeeFormatted: data.originalFeeFormatted ?? "₹100",
+          discountFormatted: data.discountFormatted ?? "₹10",
+          finalPayableFormatted: data.finalPayableFormatted ?? "₹90",
+          qrPath: data.qrPath ?? "/images/payment-qr-90.png",
         });
         handlePayableTransition(
           prevPayable,
@@ -539,7 +539,7 @@ export default function RegisterPage() {
       const msg = data?.error || "Invalid or inactive referral code.";
       const clearedDependent = clearReferralDependentCoupon();
       if (clearedDependent) {
-        handlePayableTransition(prevPayable, 20000, options?.isInitialLoad);
+        handlePayableTransition(prevPayable, 10000, options?.isInitialLoad);
       }
       setReferralState({ status: "invalid", code: cleaned, message: msg });
       setFieldErrors((prev) => ({ ...prev, referralCode: msg }));
@@ -558,7 +558,7 @@ export default function RegisterPage() {
     const nextPayable =
       couponState.status === "applied" && !clearedDependent
         ? couponState.finalPayablePaise
-        : 20000;
+        : 10000;
     const nextFormData = {
       ...formData,
       referralCode: "",
@@ -676,7 +676,7 @@ export default function RegisterPage() {
   const handleRemoveCoupon = () => {
     const prevPayable = activePayablePaiseRef.current;
     const nextPayable =
-      referralState.status === "valid" ? referralState.finalPayablePaise : 20000;
+      referralState.status === "valid" ? referralState.finalPayablePaise : 10000;
     const nextFormData = { ...formData, couponCode: "" };
     setCouponInput("");
     setCouponState({ status: "idle" });
@@ -2082,7 +2082,7 @@ export default function RegisterPage() {
       ? couponState.qrPath
       : referralState.status === "valid"
       ? referralState.qrPath
-      : "/images/payment-qr-200.png";
+      : "/images/payment-qr-100.png";
   const isReferralExpanded =
     showReferralInput ||
     referralState.status !== "idle" ||
@@ -2250,7 +2250,7 @@ export default function RegisterPage() {
                   Participation Format
                 </h2>
                 <p className="text-xs text-[#9e8e7c] mt-1">
-                  Unified Squad format for 1 to 4 builders at a flat ₹200 entry fee—whether competing alone or as a team.
+                  Unified Squad format for 1 to 4 builders at a flat ₹100 entry fee—whether competing alone or as a team.
                 </p>
               </div>
 
@@ -2271,7 +2271,7 @@ export default function RegisterPage() {
                     <h3 className="mt-4 font-serif text-2xl font-normal text-[#f0eae1]">Squad Entry (1–4 Members)</h3>
                     <p className="mt-1 font-mono text-xs text-[#c89f6d] font-semibold">{event.squadFee} flat entry fee</p>
                     <p className="mt-3 text-xs leading-relaxed text-[#9e8e7c]">
-                      Participate individually (1 member) or as a team of up to 4 collaborators for the same flat ₹200 fee. One unified project repository, and every team member receives an individual ranking credential.
+                      Participate individually (1 member) or as a team of up to 4 collaborators for the same flat ₹100 fee. One unified project repository, and every team member receives an individual ranking credential.
                     </p>
                   </div>
                 </button>
@@ -2852,7 +2852,7 @@ export default function RegisterPage() {
                       {(referralState.status === "invalid" || formData.referralCode.trim().length > 0) && (
                         <div className="flex items-center justify-between gap-2 pt-0.5">
                           <span className="text-[11px] text-[#9e8e7c]">
-                            Optional — continue at {couponState.status === "applied" ? couponState.finalPayableFormatted : "₹200"} without a referral.
+                            Optional — continue at {couponState.status === "applied" ? couponState.finalPayableFormatted : "₹100"} without a referral.
                           </span>
                           <button
                             type="button"

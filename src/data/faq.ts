@@ -15,13 +15,13 @@ export const faqs: FAQItem[] = [
     category: "Participation",
     question: "Can I participate alone, or is a team required?",
     answer:
-      "There is only one unified Squad format (1 to 4 members). Whether you participate alone (1 member) or as a collaborative team of 2–4 members, the flat entry fee is ₹200 per entry. All entries are evaluated fairly on the same 100-point rubric.",
+      "There is only one unified Squad format (1 to 4 members). Whether you participate alone (1 member) or as a collaborative team of 2–4 members, the flat entry fee is ₹100 per entry. All entries are evaluated fairly on the same 100-point rubric.",
   },
   {
     category: "Participation",
     question: "What is the squad size limit and how is the fee charged?",
     answer:
-      "The squad size is 1 to 4 members. The registration fee is a flat ₹200 per entry—NOT per person—regardless of whether you compete alone or with up to 4 collaborators. Each entry nominates one team leader.",
+      "The squad size is 1 to 4 members. The registration fee is a flat ₹100 per entry—NOT per person—regardless of whether you compete alone or with up to 4 collaborators. Each entry nominates one team leader.",
   },
   {
     category: "Development",

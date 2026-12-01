@@ -237,7 +237,7 @@ export default function PrizesPage() {
               Ready to build for rank and prizes?
             </h3>
             <p className="mt-1 text-sm text-[#9e8e7c]">
-              Registrations close on 25 December. Register your entry in Squad format (1–4 members, ₹200 flat).
+              Registrations close on 25 December. Register your entry in Squad format (1–4 members, ₹100 flat).
             </p>
           </div>
           <Link

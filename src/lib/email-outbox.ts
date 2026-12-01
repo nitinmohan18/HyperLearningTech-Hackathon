@@ -694,7 +694,7 @@ export function renderAmbassadorWelcomeHtml(payload: {
   const promoMessage =
     `Build in 24 Hours at ${EVENT_DETAILS.name} (${EVENT_DETAILS.dates}) — ` +
     `${prizePoolMeta.totalCash} guaranteed cash prize pool across ${prizePoolMeta.positions}! ` +
-    `Use my Campus Ambassador referral link for an instant 10% OFF (₹200 → ₹180): ${trustedUrl} ` +
+    `Use my Campus Ambassador referral link for an instant 10% OFF (₹100 → ₹90): ${trustedUrl} ` +
     `(Referral code: ${cleanCode})`;
   const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(promoMessage)}`;
 
@@ -708,7 +708,7 @@ export function renderAmbassadorWelcomeHtml(payload: {
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FBF8F3" style="background-color:#FBF8F3;border:1px solid #DFBA84;border-radius:8px;overflow:hidden;margin:0 0 20px 0;">
       ${renderKeyValueRowHtml("Active Referral Code", `<span style="font-family:'Courier New',Courier,monospace;font-size:16px;font-weight:bold;color:#7B5324;letter-spacing:0.06em;">${safeCode}</span>`)}
-      ${renderKeyValueRowHtml("Participant Discount", `<strong style="color:#166534;">Instant 10% OFF (₹200 &rarr; ₹180)</strong>`)}
+      ${renderKeyValueRowHtml("Participant Discount", `<strong style="color:#166534;">Instant 10% OFF (₹100 &rarr; ₹90)</strong>`)}
       ${renderKeyValueRowHtml(
         "Shareable Registration URL",
         `<a href="${safeUrl}" target="_blank" style="font-family:'Courier New',Courier,monospace;font-size:12.5px;font-weight:bold;color:#7B5324;text-decoration:underline;word-break:break-all;">${safeUrl}</a>`,
@@ -768,7 +768,7 @@ export function renderAmbassadorWelcomeHtml(payload: {
     `Your Campus Ambassador referral code is active for ${EVENT_DETAILS.name} (${EVENT_DETAILS.dates}).`,
     "",
     `Active Referral Code: ${cleanCode}`,
-    `Participant Benefit: Instant 10% OFF (₹200 -> ₹180)`,
+    `Participant Benefit: Instant 10% OFF (₹100 -> ₹90)`,
     `Complete Participant Registration URL: ${trustedUrl}`,
     "",
     "Ready-to-Share Promotional Message:",

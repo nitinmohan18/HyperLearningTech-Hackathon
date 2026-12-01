@@ -3,11 +3,11 @@ export const EVENT_DETAILS = {
   dates: "26–27 December 2026",
   duration: "24 Hours",
   registrationDeadline: "25 December 2026",
-  soloFeePaise: 20000, // Unified flat ₹200 Squad fee
-  squadFeePaise: 20000, // ₹200
-  referralDiscountPercent: 10, // 10% instant discount (₹20 off ₹200 -> ₹180)
-  soloFeeFormatted: "₹200",
-  squadFeeFormatted: "₹200",
+  soloFeePaise: 10000, // Unified flat ₹100 Squad fee
+  squadFeePaise: 10000, // ₹100
+  referralDiscountPercent: 10, // 10% instant discount (₹10 off ₹100 -> ₹90)
+  soloFeeFormatted: "₹100",
+  squadFeeFormatted: "₹100",
   minSquadSize: 1,
   maxSquadSize: 4,
 } as const;

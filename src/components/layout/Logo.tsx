@@ -30,7 +30,7 @@ export default function Logo({
   };
 
   return (
-    <div className={`group flex items-center gap-2 sm:gap-3 min-w-0 transition-opacity ${className}`}>
+    <div className={`group flex items-center ${compactMobile ? "gap-1.5 sm:gap-3" : "gap-2 sm:gap-3"} min-w-0 transition-opacity ${className}`}>
       {/* Brand Icon Emblem */}
       <div className="relative shrink-0">
         {/* Ambient bloom effect on hover */}
