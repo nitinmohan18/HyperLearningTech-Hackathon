@@ -30,7 +30,7 @@ export const rulesData: RuleAccordionItem[] = [
       {
         title: "Unified Squad Participation Structure",
         description:
-          "Participation operates in a unified Squad format (1–4 members) at a flat ₹200 fee per entry, whether competing alone or as a collaborative team. An individual may belong to only one registered entry, and each entry submits one project.",
+          "Participation operates in a unified Squad format (1–4 members) at a flat ₹100 fee per entry, whether competing alone or as a collaborative team. An individual may belong to only one registered entry, and each entry submits one project.",
         tag: "Format",
       },
       {

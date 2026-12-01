@@ -545,7 +545,7 @@ export const handbookBookDecks: Record<string, HandbookBookDeck> = {
 
         <div className="flex items-center justify-between border-t border-[#e8decb] pt-2.5 font-mono text-[10px] text-[#6d5943]">
           <span>24-Hour Continuous Sprint</span>
-          <span className="text-[#8a5d26]">Squad Format · ₹200 Flat</span>
+          <span className="text-[#8a5d26]">Squad Format · ₹100 Flat</span>
         </div>
       </div>
     ),
@@ -572,7 +572,7 @@ export const handbookBookDecks: Record<string, HandbookBookDeck> = {
             <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-lg border border-[#e4d7c1] bg-[#faf5ea] p-3">
                 <p className="font-mono text-[9.5px] uppercase tracking-wider text-[#8a6539]">Entry Format</p>
-                <p className="mt-0.5 font-serif text-xl font-semibold text-[#1e150e]">₹200</p>
+                <p className="mt-0.5 font-serif text-xl font-semibold text-[#1e150e]">₹100</p>
                 <p className="mt-0.5 text-[11px] text-[#534232]">flat fee · alone or squad</p>
               </div>
               <div className="rounded-lg border border-[#e4d7c1] bg-[#faf5ea] p-3">
@@ -595,7 +595,7 @@ export const handbookBookDecks: Record<string, HandbookBookDeck> = {
               time="Step 01 · Before 25 Dec"
               badge="Entry"
               title="Format & Problem Brief"
-              desc="Enter in Squad format (1–4 members, ₹200 flat whether solo or team) and submit your brief."
+              desc="Enter in Squad format (1–4 members, ₹100 flat whether solo or team) and submit your brief."
               highlight
             />
             <div className="space-y-1.5 rounded-lg border border-[#e4d7c1] bg-[#faf5ea] p-3 text-[11.5px] text-[#463628]">

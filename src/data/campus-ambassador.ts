@@ -76,7 +76,7 @@ export const campusAmbassadorData = {
     {
       step: "03",
       title: "Teams Join",
-      detail: "Teams register via your link on our portal and get 10% OFF (₹200 → ₹180).",
+      detail: "Teams register via your link on our portal and get 10% OFF (₹100 → ₹90).",
     },
     { step: "04", title: "Earn Rewards", detail: "Payments are verified and rewards are tracked automatically." },
   ],

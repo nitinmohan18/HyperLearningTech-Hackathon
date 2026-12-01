@@ -73,7 +73,7 @@ export default function EventHighlights() {
       subtitle: "TEAM STRUCTURE",
       stat: "1 to 4 Devs",
       description: "Participate alone or as a collaborative squad of up to 4 contributors under one unified entry format with full IP ownership retained.",
-      schedule: "₹200 Flat Entry Fee (1–4 Members)",
+      schedule: "₹100 Flat Entry Fee (1–4 Members)",
       image: "/highlights/squad.jpg",
       icon: <SquadIcon />,
     },

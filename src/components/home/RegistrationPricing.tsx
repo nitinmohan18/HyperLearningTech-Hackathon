@@ -181,7 +181,7 @@ function MinimalPricingCard({
 
 export default function RegistrationPricing() {
   const steps = [
-    { num: "01", title: "Entry", desc: "₹200 flat (1–4 members)." },
+    { num: "01", title: "Entry", desc: "₹100 flat (1–4 members)." },
     { num: "02", title: "Team", desc: "Add leader & members." },
     { num: "03", title: "Brief", desc: "Submit project scope." },
     { num: "04", title: "GitHub", desc: "Link private repository." },
@@ -197,7 +197,7 @@ export default function RegistrationPricing() {
             Entry <span className="font-serif italic text-[#e0b885]">Format</span>
           </h2>
           <p className="section-copy mx-auto">
-            Unified Squad format for 1 to 4 builders at a flat ₹200 fee.
+            Unified Squad format for 1 to 4 builders at a flat ₹100 fee.
           </p>
         </div>
 

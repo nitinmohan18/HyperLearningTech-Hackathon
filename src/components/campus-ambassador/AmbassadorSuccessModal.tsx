@@ -29,7 +29,7 @@ interface AmbassadorSuccessModalProps {
 function buildPromoMessage(ambassador: ActivatedAmbassadorInfo): string {
   return [
     `Join HyperLearningTech Winter Hackathon '26 (26–27 Dec 2026 | Online | 24 Hours)!`,
-    `Register using my official Campus Ambassador link to get an instant 10% OFF (₹200 → ₹180):`,
+    `Register using my official Campus Ambassador link to get an instant 10% OFF (₹100 → ₹90):`,
     ambassador.registrationUrl,
     `Or apply referral code ${ambassador.referralCode} during checkout.`,
   ].join("\n\n");
@@ -45,7 +45,7 @@ export function AmbassadorSuccessModal({
   const [canNativeShare, setCanNativeShare] = useState(false);
 
   const promoMessage = buildPromoMessage(ambassador);
-  const shortShareText = `Register for HyperLearningTech Winter Hackathon '26 and get 10% OFF (₹200 → ₹180) with code ${ambassador.referralCode}:`;
+  const shortShareText = `Register for HyperLearningTech Winter Hackathon '26 and get 10% OFF (₹100 → ₹90) with code ${ambassador.referralCode}:`;
 
   useEffect(() => {
     setCanNativeShare(
@@ -180,7 +180,7 @@ export function AmbassadorSuccessModal({
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-[#8e7a68]">Participant Benefit</span>
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-950/35 px-2.5 py-0.5 font-mono text-[11px] text-emerald-300">
-              <Sparkles size={11} /> Instant 10% OFF (₹200 → ₹180)
+              <Sparkles size={11} /> Instant 10% OFF (₹100 → ₹90)
             </span>
           </div>
 

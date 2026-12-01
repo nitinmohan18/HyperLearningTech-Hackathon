@@ -232,7 +232,7 @@ export default function RegistrationsPage() {
         >
           <option value="ALL">All Entry Formats</option>
           <option value="SOLO">Solo (Legacy)</option>
-          <option value="SQUAD">Squad (₹200)</option>
+          <option value="SQUAD">Squad (₹100)</option>
         </select>
       </div>
 

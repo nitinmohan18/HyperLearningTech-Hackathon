@@ -32,7 +32,12 @@ export function GitHubStarBadge({
           className="shrink-0 text-[#ffd89b] transition-transform duration-200 group-hover:scale-105"
           aria-hidden="true"
         />
-        <span className="tracking-tight text-[#f5efe5] group-hover:text-white">
+        <span
+          className={cn(
+            "tracking-tight text-[#f5efe5] group-hover:text-white",
+            compact && "hidden min-[430px]:inline"
+          )}
+        >
           Star
         </span>
       </span>
@@ -41,7 +46,7 @@ export function GitHubStarBadge({
         aria-hidden="true"
         className={cn(
           "w-px bg-white/20 transition-colors group-hover:bg-[#e0b885]/45",
-          compact ? "h-3" : "h-3.5"
+          compact ? "hidden min-[430px]:inline-block h-3" : "h-3.5"
         )}
       />
 
