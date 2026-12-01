@@ -2888,7 +2888,7 @@ export default function RegisterPage() {
                       onClick={() => setShowCouponInput(true)}
                       className="text-xs sm:text-sm text-[#c89f6d] hover:text-[#e6c394] underline underline-offset-4 transition-colors"
                     >
-                      Have a coupon code? — Save ₹40
+                      Have a coupon code? — Save ₹20
                     </button>
                   ) : (
                     <div className="max-w-md space-y-1.5">
