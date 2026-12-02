@@ -11,7 +11,8 @@ import {
   type TeamMember,
   sortByDisplayOrder,
 } from "@/data/special-teams";
-import { JudgeProfileCard, TeamMemberProfileCard } from "@/components/team/ProfileCard";
+import { JudgeProfileCard } from "@/components/team/ProfileCard";
+import { TeamRevealGrid, type TeamRevealMember } from "@/components/ui/TeamRevealGrid";
 
 export const metadata: Metadata = {
   title: "Our Special Teams",
@@ -80,6 +81,32 @@ function withVerifiedImages<T extends TeamMember>(
   }));
 }
 
+const ACCENT_CYCLE = ["#e0b885", "#ff6b2b", "#ffd89b"] as const;
+
+function toRevealMembers(members: readonly TeamMember[]): TeamRevealMember[] {
+  return members.map((member, idx) => ({
+    id: member.id,
+    name: member.name,
+    role: member.role,
+    expertise: member.responsibilities,
+    image: member.image,
+    imagePosition: member.imagePosition,
+    accent: ACCENT_CYCLE[idx % ACCENT_CYCLE.length],
+    socials: {
+      github: member.socialLinks?.github,
+      linkedin: member.socialLinks?.linkedin,
+      twitter: member.socialLinks?.x,
+      instagram:
+        member.socialLinks?.instagram ??
+        (member.instagramHandle
+          ? `https://www.instagram.com/${member.instagramHandle.replace(/^@/, "")}`
+          : undefined),
+      portfolio: member.socialLinks?.website,
+      email: member.socialLinks?.email,
+    },
+  }));
+}
+
 export default function SpecialTeamsPage() {
   const judges: Judge[] = sortByDisplayOrder(JUDGES).map((judge) => ({
     ...judge,
@@ -89,15 +116,16 @@ export default function SpecialTeamsPage() {
         : undefined,
   }));
 
-  const coreTeam = withVerifiedImages(CORE_TEAM_MEMBERS, EXPECTED_CORE_IMAGE_BY_ID);
-  const specialContributors = withVerifiedImages(
-    SPECIAL_CONTRIBUTORS,
-    EXPECTED_SPECIAL_IMAGE_BY_ID
+  const coreTeam = toRevealMembers(
+    withVerifiedImages(CORE_TEAM_MEMBERS, EXPECTED_CORE_IMAGE_BY_ID)
+  );
+  const specialContributors = toRevealMembers(
+    withVerifiedImages(SPECIAL_CONTRIBUTORS, EXPECTED_SPECIAL_IMAGE_BY_ID)
   );
 
   return (
     <div className="bg-[#0d0a08] min-h-screen">
-      <div className="container-site section-pad max-w-6xl space-y-16">
+      <div className="container-site py-8 sm:py-16 max-w-6xl space-y-10 sm:space-y-14">
         {/* Back Navigation */}
         <div>
           <Link
@@ -110,29 +138,48 @@ export default function SpecialTeamsPage() {
         </div>
 
         {/* Hero Header */}
-        <header className="max-w-3xl border-b border-white/[0.08] pb-10">
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.26em] text-[#e0b885]">
+        <header className="max-w-3xl border-b border-white/[0.08] pb-6 sm:pb-8">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[#e0b885]">
             Winter Hackathon ’26 · Community &amp; Leadership
           </p>
-          <h1 className="mt-4 font-serif text-4xl sm:text-5xl lg:text-6xl font-normal leading-[1.08] tracking-tight text-[#faf5ee]">
+          <h1 className="mt-3 font-serif text-3xl sm:text-5xl font-normal leading-[1.08] tracking-tight text-[#faf5ee]">
             Our{" "}
             <span className="italic text-[#ffd89b]">Special Teams</span>
           </h1>
-          <p className="mt-5 text-base sm:text-lg leading-relaxed text-[#e6ddd0]">
-            Meet the people behind Winter Hackathon ’26 — the individuals bringing ideas, innovation, and collaboration together to make this event possible.
+          <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#cfc6ba]">
+            Meet the judges, organizers, and contributors making Winter Hackathon ’26 possible.
           </p>
-          <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#bfb2a2]">
-            Every great initiative is powered by passionate people. Get to know the team, judges, and contributors helping us create meaningful opportunities for the developer community.
-          </p>
+
+          {/* Quick Jump Links (Mobile-friendly) */}
+          <nav aria-label="Team sections" className="mt-5 flex flex-wrap gap-2">
+            <a
+              href="#judges"
+              className="rounded-full border border-[#e0b885]/30 bg-[#1a120c] px-3.5 py-1.5 font-mono text-[11px] text-[#ffd89b] transition-colors hover:border-[#ffd89b]/60 hover:text-white"
+            >
+              Judges
+            </a>
+            <a
+              href="#core-team"
+              className="rounded-full border border-white/[0.1] bg-white/[0.03] px-3.5 py-1.5 font-mono text-[11px] text-[#d6cec2] transition-colors hover:border-white/25 hover:text-white"
+            >
+              Core Team
+            </a>
+            <a
+              href="#acknowledgements"
+              className="rounded-full border border-white/[0.1] bg-white/[0.03] px-3.5 py-1.5 font-mono text-[11px] text-[#d6cec2] transition-colors hover:border-white/25 hover:text-white"
+            >
+              Acknowledgements
+            </a>
+          </nav>
         </header>
 
         {/* Section 1 — Meet Our Judges */}
-        <section aria-labelledby="judges-heading" className="space-y-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-white/[0.08] pb-5">
+        <section id="judges" aria-labelledby="judges-heading" className="scroll-mt-24 space-y-4 sm:space-y-6">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-white/[0.08] pb-4">
             <div className="max-w-2xl space-y-2">
               <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#e0b885]">
                 <Award size={13} aria-hidden="true" />
-                <span>01 · Evaluation Panel</span>
+                <span>01 · Judging Panel</span>
               </p>
               <h2
                 id="judges-heading"
@@ -141,25 +188,25 @@ export default function SpecialTeamsPage() {
                 Meet Our Judges
               </h2>
               <p className="text-sm leading-relaxed text-[#cfc6ba]">
-                Meet the industry professionals and experienced minds who will evaluate innovation, technical excellence, creativity, and real-world impact.
+                Engineers, designers, and builders reviewing final submissions.
               </p>
             </div>
             <span className="font-mono text-xs text-[#e0b885]/85 shrink-0">
-              {judges.length} Evaluation Seats
+              {judges.length} Judges
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {judges.map((judge, idx) => (
               <JudgeProfileCard key={judge.id} judge={judge} index={idx} />
             ))}
           </div>
         </section>
 
-        {/* Section 2 — Meet Our Core Team */}
-        <section aria-labelledby="core-team-heading" className="space-y-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-white/[0.08] pb-5">
-            <div className="max-w-2xl space-y-2">
+        {/* Section 2 — Meet Our Core Team (Left-Right Editorial Hierarchy) */}
+        <section id="core-team" aria-labelledby="core-team-heading" className="scroll-mt-24 border-t border-white/[0.08] pt-8 sm:pt-10 [content-visibility:auto] [contain-intrinsic-size:auto_500px]">
+          <div className="grid gap-6 sm:gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:items-start">
+            <div className="space-y-3 border-b border-white/[0.08] pb-5 text-left lg:border-b-0 lg:border-r lg:pb-2 lg:pr-8">
               <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#e0b885]">
                 <Users size={13} aria-hidden="true" />
                 <span>02 · Event Organisers</span>
@@ -173,23 +220,21 @@ export default function SpecialTeamsPage() {
               <p className="text-sm leading-relaxed text-[#cfc6ba]">
                 The people driving ideas, coordination, outreach, and innovation behind our initiatives.
               </p>
+              <p className="pt-1 font-mono text-xs text-[#e0b885]/85">
+                {coreTeam.length} Core Members
+              </p>
             </div>
-            <span className="font-mono text-xs text-[#e0b885]/85 shrink-0">
-              {coreTeam.length} Core Members
-            </span>
-          </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {coreTeam.map((member) => (
-              <TeamMemberProfileCard key={member.id} member={member} />
-            ))}
+            <div className="w-full lg:pl-2">
+              <TeamRevealGrid members={coreTeam} compact autoPlay />
+            </div>
           </div>
         </section>
 
-        {/* Section 3 — Special Acknowledgements */}
-        <section aria-labelledby="acknowledgements-heading" className="space-y-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-white/[0.08] pb-5">
-            <div className="max-w-2xl space-y-2">
+        {/* Section 3 — Special Acknowledgements (Left-Right Editorial Hierarchy) */}
+        <section id="acknowledgements" aria-labelledby="acknowledgements-heading" className="scroll-mt-24 border-t border-white/[0.08] pt-8 sm:pt-10 [content-visibility:auto] [contain-intrinsic-size:auto_500px]">
+          <div className="grid gap-6 sm:gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:items-start">
+            <div className="space-y-3 border-b border-white/[0.08] pb-5 text-left lg:border-b-0 lg:border-r lg:pb-2 lg:pr-8">
               <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#e0b885]">
                 <HeartHandshake size={13} aria-hidden="true" />
                 <span>03 · Community Appreciation</span>
@@ -203,16 +248,14 @@ export default function SpecialTeamsPage() {
               <p className="text-sm leading-relaxed text-[#cfc6ba]">
                 Recognizing the individuals whose trust, encouragement, and valuable contributions have helped bring our vision to life.
               </p>
+              <p className="pt-1 font-mono text-xs text-[#e0b885]/85">
+                {specialContributors.length} Special Contributors
+              </p>
             </div>
-            <span className="font-mono text-xs text-[#e0b885]/85 shrink-0">
-              {specialContributors.length} Special Contributors
-            </span>
-          </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {specialContributors.map((contributor) => (
-              <TeamMemberProfileCard key={contributor.id} member={contributor} />
-            ))}
+            <div className="w-full lg:pl-2">
+              <TeamRevealGrid members={specialContributors} compact autoPlay />
+            </div>
           </div>
         </section>
       </div>

@@ -461,9 +461,9 @@ export function TeamRevealGrid({
               }}
               style={{ "--team-accent": accent } as React.CSSProperties}
               className={cn(
-                "group relative flex flex-col justify-between rounded-2xl border p-3 sm:p-2.5 transition-[border-color,background-color,box-shadow,transform] duration-[450ms] ease-out",
+                "group relative flex flex-col justify-between rounded-2xl border p-3 sm:p-2.5 transition-[border-color,background-color] duration-300 ease-out [contain:layout_style]",
                 isActive
-                  ? "border-[#e0b885]/50 bg-gradient-to-br from-[#21150e]/95 via-[#18100b]/95 to-[#120b08]/95 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.75)]"
+                  ? "border-[#e0b885]/50 bg-gradient-to-br from-[#21150e]/95 via-[#18100b]/95 to-[#120b08]/95 sm:shadow-[0_14px_34px_-12px_rgba(0,0,0,0.75)]"
                   : "border-white/[0.08] bg-[#140d09]/85 hover:border-white/20",
               )}
             >
