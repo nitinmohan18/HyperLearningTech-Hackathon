@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Github, Globe, Instagram, Linkedin, Mail, Award } from "lucide-react";
+import { Github, Globe, Instagram, Linkedin, Mail } from "lucide-react";
 import {
   type Judge,
   type SocialLinks,
@@ -130,108 +130,128 @@ export function ProfileCard({
   const hasFooterSocialArea = validSocialEntries.length > 0 || Boolean(instagramHandle);
 
   return (
-    <article className="group relative flex h-full flex-col justify-between rounded-2xl border border-[#e0b885]/35 bg-gradient-to-br from-[#21150e]/95 via-[#18100b]/95 to-[#120b08]/95 p-4 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.75)] transition-[border-color,box-shadow,transform] duration-300 ease-out hover:border-[#ffd89b]/60 hover:shadow-[0_18px_40px_-12px_rgba(0,0,0,0.85)] motion-reduce:transition-none">
+    <article className="group relative flex h-full flex-col justify-between overflow-hidden rounded-xl sm:rounded-2xl border border-white/[0.09] bg-gradient-to-b from-[#1b120c]/95 via-[#140d09]/95 to-[#0f0a07]/98 p-3 sm:p-3.5 sm:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.75)] transition-[border-color,transform] duration-200 ease-out sm:hover:-translate-y-0.5 hover:border-[#e0b885]/45 [contain:layout_style] motion-reduce:transition-none">
+      {/* Subtle Top Specular Hairline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 inset-x-8 h-[1px] bg-gradient-to-r from-transparent via-[#ffd89b]/35 to-transparent opacity-50 transition-opacity duration-300 group-hover:opacity-100"
+      />
+
       <div>
-        {/* Portrait Frame (matches TeamRevealGrid Founder card styling & aspect ratio) */}
-        <div className="relative aspect-[4/3] sm:h-48 sm:aspect-auto w-full overflow-hidden rounded-[0.85rem] bg-[#1a120d]">
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 opacity-85 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none"
-            style={{
-              background:
-                "radial-gradient(circle at 68% 20%, rgba(224, 184, 133, 0.28), transparent 44%), radial-gradient(circle at 22% 82%, rgba(224, 184, 133, 0.14), transparent 50%)",
-            }}
-          />
-
-          {showImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={image}
-              alt={imageAlt ?? `${name} — ${uppercaseRole}`}
-              loading="lazy"
-              decoding="async"
-              draggable={false}
-              onError={() => setImageError(true)}
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
-              style={{ objectPosition: imagePosition ?? "center top" }}
-            />
-          ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-end overflow-hidden">
-              <div
-                aria-hidden="true"
-                className="absolute top-[13%] aspect-square h-[36%] rounded-full border border-[#e0b885]/25 bg-[#e0b885]/18 transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute -bottom-[12%] h-[66%] w-[82%] rounded-t-[48%] border-t border-[#e0b885]/20 bg-[#e0b885]/12 transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
-              />
-              {isUpcomingPlaceholder ? (
-                <span className="relative z-10 mb-[16%] flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#ffd89b]">
-                  <Award size={14} aria-hidden="true" />
-                  <span>{placeholderLabel || "TBA"}</span>
-                </span>
-              ) : (
-                <span className="relative z-10 mb-[18%] font-serif text-2xl font-medium tracking-[-0.02em] text-[#faf5ee]">
-                  {placeholderLabel || getInitials(name)}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Subtle status overlay badge */}
-          {statusBadge && (
-            <div className="absolute right-2.5 top-2.5 z-10">
-              <span className="inline-flex items-center rounded-md border border-[#e0b885]/45 bg-[#120b07]/90 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#ffd89b] backdrop-blur-sm">
-                {statusBadge}
-              </span>
-            </div>
-          )}
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#0d0a08]/90 via-[#0d0a08]/25 to-transparent"
-          />
-        </div>
-
-        {/* Identity Block */}
-        <div className="px-1 pt-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#cbbca8]">
-              {indicator}
-            </span>
-            <span
+        {/* Mobile: Horizontal Compact Header | Desktop: Vertical Portrait + Identity */}
+        <div className="flex flex-row items-center gap-3.5 sm:block">
+          {/* Portrait Frame (4:3 on desktop & 80x80 on mobile so faces are never cropped) */}
+          <div className="relative h-20 w-20 shrink-0 sm:h-auto sm:aspect-[4/3] sm:w-full overflow-hidden rounded-xl bg-[#120c08] ring-1 ring-inset ring-white/[0.08]">
+            <div
               aria-hidden="true"
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e0b885] transition-transform duration-300 group-hover:scale-125"
+              className="absolute inset-0 opacity-85"
+              style={{
+                background:
+                  "radial-gradient(circle at 65% 22%, rgba(224, 184, 133, 0.2), transparent 55%), radial-gradient(circle at 25% 85%, rgba(224, 184, 133, 0.1), transparent 60%)",
+              }}
+            />
+
+            {showImage ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={image}
+                  alt={imageAlt ?? `${name} — ${uppercaseRole}`}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                  onError={() => setImageError(true)}
+                  className="absolute inset-0 h-full w-full object-cover contrast-[1.03] saturate-[0.94] sm:transition-transform sm:duration-500 sm:ease-out sm:group-hover:scale-[1.03] motion-reduce:transition-none"
+                  style={{ objectPosition: imagePosition ?? "center top" }}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0d0a08]/20 via-transparent to-transparent"
+                />
+              </>
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+                {/* Subtle fine architectural crosshair & halo */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-25"
+                  style={{
+                    backgroundImage:
+                      "radial-gradient(circle at 50% 50%, rgba(224,184,133,0.18) 0%, transparent 62%)",
+                  }}
+                />
+                {isUpcomingPlaceholder ? (
+                  <div className="relative z-10 flex flex-col items-center gap-1 text-center">
+                    <span className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#ffd89b]">
+                      {placeholderLabel || "01"}
+                    </span>
+                    <span className="hidden sm:block font-mono text-[9px] uppercase tracking-[0.22em] text-[#b8ada0]/80">
+                      Hackathon Judge
+                    </span>
+                  </div>
+                ) : (
+                  <div className="relative z-10 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full border border-[#e0b885]/30 bg-gradient-to-b from-[#23170f] to-[#120c08] shadow-[inset_0_1px_0_rgba(255,216,155,0.18)]">
+                    <span className="font-serif text-base sm:text-xl font-medium tracking-tight text-[#ffd89b]">
+                      {placeholderLabel || getInitials(name)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#0f0a07]/70 via-[#0f0a07]/20 to-transparent"
             />
           </div>
 
-          <h3 className="mt-1 font-serif text-[20px] font-normal leading-tight text-[#ffd89b]">
-            {name}
-          </h3>
+          {/* Identity Block */}
+          <div className="min-w-0 flex-1 sm:px-0.5 sm:pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] text-[#b8ada0] truncate">
+                {indicator}
+              </span>
+              {statusBadge ? (
+                <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.14em] text-[#e0b885]/80">
+                  {statusBadge}
+                </span>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e0b885]/70 transition-all duration-300 group-hover:scale-125 group-hover:bg-[#ffd89b]"
+                />
+              )}
+            </div>
 
-          <p className="mt-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] leading-[1.45] text-[#e0b885]/90">
-            {uppercaseRole}
-          </p>
+            <h3 className="mt-0.5 sm:mt-1 font-serif text-[18px] sm:text-[20px] font-normal leading-tight text-white transition-colors duration-200 group-hover:text-[#ffd89b] truncate">
+              {name}
+            </h3>
 
-          {bullets.length > 0 && (
-            <ul className="mt-3 space-y-1.5 font-sans text-[13px] leading-[1.55] text-[#d6cec2]">
-              {bullets.map((point) => (
-                <li key={point} className="flex items-start gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-[#e0b885]"
-                  />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+            <p className="mt-0.5 sm:mt-1 font-mono text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.05em] leading-[1.35] text-[#e0b885]/85 line-clamp-2">
+              {uppercaseRole}
+            </p>
+          </div>
         </div>
+
+        {/* Bullets (Full width below header on both mobile & desktop) */}
+        {bullets.length > 0 && (
+          <ul className="mt-3 space-y-1 sm:space-y-1.5 font-sans text-[12px] sm:text-[12.5px] leading-[1.45] sm:leading-[1.5] text-[#cfc6ba] sm:px-0.5">
+            {bullets.map((point) => (
+              <li key={point} className="flex items-start gap-2">
+                <span
+                  aria-hidden="true"
+                  className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-[#e0b885]/80"
+                />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Divider & Social Links Footer */}
       {hasFooterSocialArea && (
-        <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-white/[0.08] px-1 pt-3">
+        <div className="mt-3 sm:mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-2.5 sm:px-0.5">
           {validSocialEntries.map(({ key, label, href, hoverClass }) => {
             const isEmail = key === "email";
             return (
@@ -301,14 +321,14 @@ export function JudgeProfileCard({
               ...(judge.responsibilities ?? []),
             ]
           : [
-              "Evaluates innovation, technical excellence, and real-world impact.",
-              "Industry panel identity revealing soon.",
+              judge.bio ||
+                "Evaluates technical execution, usability, and real-world impact.",
             ]
       }
       image={isRevealed ? judge.image : undefined}
       imagePosition={isRevealed ? judge.imagePosition : undefined}
-      placeholderLabel={isRevealed ? undefined : `J${String(index + 1).padStart(2, "0")}`}
-      statusBadge={isRevealed ? "Verified Judge" : "Revealing Soon"}
+      placeholderLabel={isRevealed ? undefined : String(index + 1).padStart(2, "0")}
+      statusBadge={isRevealed ? "Verified" : "To Be Announced"}
       socialLinks={isRevealed ? judge.socialLinks : undefined}
       isUpcomingPlaceholder={!isRevealed}
     />

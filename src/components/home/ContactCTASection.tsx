@@ -130,6 +130,10 @@ export default function ContactCTASection() {
                   FAQ
                 </Link>
                 <span className="text-white/20">·</span>
+                <Link href="/special-teams#judges" className="text-[#e0b885] hover:text-white transition-colors underline">
+                  See Judges
+                </Link>
+                <span className="text-white/20">·</span>
                 <Link href="/special-teams" className="text-[#e0b885] hover:text-white transition-colors underline">
                   Our Special Teams
                 </Link>
