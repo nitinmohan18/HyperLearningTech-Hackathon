@@ -134,6 +134,12 @@ export const rulesData: RuleAccordionItem[] = [
         tag: "Boundary",
       },
       {
+        title: "24-Hour Build & Git Version Control",
+        description:
+          "All project implementation must be built strictly within the 24-hour competition timeline using Git version control, with regular commits showing your genuine progress.",
+        tag: "24h Git",
+      },
+      {
         title: "Prohibited Submissions",
         description:
           "Submitting an already-built application as original hackathon work, copy-pasting complete existing repositories, or reusing previously completed academic projects is prohibited. An honest prototype with original work is more valuable than pre-built complexity.",
@@ -178,10 +184,10 @@ export const rulesData: RuleAccordionItem[] = [
         tag: "Full IP Rights",
       },
       {
-        title: "Confidentiality & Showcase Permission",
+        title: "Post-Hackathon Public Showcase & Transparency",
         description:
-          "Private repositories and confidential project information will never be publicly distributed without participant permission. Organiser access is strictly for competition administration, evaluation, and originality verification.",
-        tag: "Privacy",
+          "We want transparency in results—not just for fairness, but so you can learn from fellow participants. After the hackathon, all submitted project repositories and live URLs will be made public for community learning. Please do not bring confidential business models, proprietary startup ideas, or secrets you do not want shared publicly.",
+        tag: "Open Showcase",
       },
       {
         title: "Secrets & Credentials Protection",

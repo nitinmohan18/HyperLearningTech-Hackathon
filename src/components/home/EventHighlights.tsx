@@ -90,7 +90,7 @@ export default function EventHighlights() {
   ];
 
   return (
-    <section id="overview" className="overflow-x-clip border-b border-white/[0.08] bg-[#1a120c] py-12 sm:py-24">
+    <section id="overview" className="overflow-x-clip border-b border-white/[0.08] bg-gradient-to-b from-[#0d0a08] via-[#17100b] to-[#1a120c] py-12 sm:py-24">
       <div className="container-site">
         <StaggeredGrid
           centerText="EVENT HIGHLIGHTS"

@@ -64,7 +64,7 @@ body::before {
   top: 0;
   left: 0;
   right: 0;
-  height: clamp(750px, 100vh, 960px);
+  height: clamp(840px, 112vh, 1080px);
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
@@ -512,6 +512,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Below-the-fold sections skip off-screen layout/paint on mobile until scrolled near */
+section#sponsors,
 section#prizes,
 section#handbook,
 section#registration,

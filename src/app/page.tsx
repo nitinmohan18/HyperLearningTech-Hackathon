@@ -1,5 +1,6 @@
 import Hero from "@/components/home/Hero";
 import EventHighlights from "@/components/home/EventHighlights";
+import SponsorsSection from "@/components/home/SponsorsSection";
 import PrizesSection from "@/components/home/PrizesSection";
 import HandbookBooksSection from "@/components/home/HandbookBooksSection";
 import RegistrationPricing from "@/components/home/RegistrationPricing";
@@ -15,7 +16,10 @@ export default function Home() {
       {/* SECTION 02 — EVENT HIGHLIGHTS */}
       <EventHighlights />
 
-      {/* SECTION 03 — PRIZES AND RECOGNITION */}
+      {/* SECTION 03 — SPONSORS & PARTNERS */}
+      <SponsorsSection />
+
+      {/* SECTION 04 — PRIZES AND RECOGNITION */}
       <PrizesSection />
 
       {/* SECTION 04 — INTERACTIVE EVENT HANDBOOK */}
